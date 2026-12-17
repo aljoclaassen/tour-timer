@@ -2,7 +2,14 @@
 
 Newest first. Versions follow SemVer. Each entry records the live Apps Script deployment version.
 
-## Unreleased (documentation only, no change to the running app)
+## Unreleased (slice 1a of simple mode; not yet deployed)
+- Tour patterns: the day's tour times can come from a pattern (hourly on the half hour, every half hour, or custom/busy). New change type `pattern` in `core.js` and `Core.gs`; a change applies from the moment it is made. Nothing on the phone or TV uses it yet: that is slice 1b.
+- No tour can be set for later than 19:00 (extra tours and the admin tour times).
+- The TV answer now carries today's pattern changes.
+- Added `tests/patterns.test.js` (15 checks).
+- Service worker cache is now `tour-timer-v4`.
+
+### Earlier, documentation only
 - `platform/apps-script/Core.gs` brought up to date with the live editor; it was not updated on 13 November.
 - Added `docs/guide.md`, the plain-language App Guide.
 - Completed `docs/brief.md`: how tours were tracked before, the success measure, the appetite, and the parked visitor-reminder idea.

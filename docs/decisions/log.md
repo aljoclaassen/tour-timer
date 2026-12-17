@@ -10,3 +10,5 @@ Small decisions, one line each. Costly-to-reverse decisions get a full ADR in th
 | 2026-10 | TV refreshes every 20 seconds, phones every 15 | Fresh enough for a waiting area; low mobile data use |
 | 2026-11-03 | A "no tour" record no longer needs a time slot | Extra tours have no scheduled slot |
 | 2026-11-10 | Apps Script code kept in `platform/apps-script/` | SOP v0.2 Platforms rule: the repo is the source of truth |
+| 2026-12-17 | Tour patterns (hourly, every half hour, custom/busy) replace fixed preset times on the simple phone; patterns run 08:30 to 16:30 | Tour timing varies day to day; the last tour is between 16:00 and 17:00 |
+| 2026-12-17 | Latest tour that can be set is 19:00 | Owner's instruction; leaves room for late and extra tours |

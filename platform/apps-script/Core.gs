@@ -24,6 +24,9 @@ const CONFIG = {
   kinds: { public: 'Public', booked: 'Booked group', both: 'Both' },
   splitColours: 4,
   historyDays: 13,            // days of sample history the Sheet menu can load
+  patternFirst: '08:30',      // first time a tour pattern produces
+  patternLast: '16:30',       // last time a tour pattern produces (the last tour varies from 16:00 to 17:00)
+  latestTour: '19:00',        // no tour can be set for later than this
 };
 // =======================================================================
 
@@ -60,7 +63,7 @@ function freshServer(settings) {
   const st = settings || {};
   return { settings: { tourTimes: [...(st.tourTimes || CONFIG.tourTimes)], joinWindowMin: st.joinWindowMin || CONFIG.joinWindowMin,
     reportEmail: st.reportEmail || CONFIG.reportEmail, autoSendTime: st.autoSendTime || CONFIG.autoSendTime },
-    tours: [], changes: [], closedDays: {}, orders: {} };
+    tours: [], changes: [], closedDays: {}, orders: {}, patterns: {} };
 }
 
 function tourLabel(t) {
@@ -205,12 +208,38 @@ function applyOp(s, op, syncedAt) {
       s.orders[op.date] = [...op.order];
       log("Set today's order", op.order.map(guideName).join(', '));
       return;
+    case 'pattern': {
+      const list = s.patterns[op.date] = s.patterns[op.date] || [];
+      if (list.length && list[list.length - 1].pattern === op.pattern) return; // already the pattern in use
+      list.push({ ts: op.ts, pattern: op.pattern, actor: op.actor });
+      log('Set tour pattern', `${PATTERNS[op.pattern]} from ${fmtTime(op.ts)}`);
+      return;
+    }
     case 'mode': log('Switched phone', `This phone is now the ${CONFIG.points[op.mode].toLowerCase()}`); return;
     case 'settings': log('Changed settings', op.detail); return;
     case 'closeDay':
       s.closedDays[op.date] = { ts: op.ts, auto: !!op.auto };
       log(op.auto ? 'Sent daily report automatically' : 'Closed day and sent report', `${fmtDate(op.date)} to ${s.settings.reportEmail}`);
   }
+}
+
+// ---------- tour patterns ----------
+// The day's pattern decides which tour times exist. A change applies from the moment it is made, so times already past keep the earlier pattern.
+const PATTERNS = { hourly: 'Hourly, on the half hour', half: 'Every half hour', busy: 'Custom / busy' };
+function patternTimes(pattern) {
+  if (pattern === 'busy') return [];
+  const step = pattern === 'half' ? 30 : 60, toMin = hm => { const [h, m] = hm.split(':').map(Number); return h * 60 + m; };
+  const out = [];
+  for (let m = toMin(CONFIG.patternFirst); m <= toMin(CONFIG.patternLast); m += step) out.push(`${pad(Math.floor(m / 60))}:${pad(m % 60)}`);
+  return out;
+}
+function dayTimes(s, date) {
+  const base = sortTimes(s.settings.tourTimes), list = s.patterns[date];
+  if (!list || !list.length) return base;
+  const segs = [{ from: '00:00', times: base }].concat(list.map(p => ({ from: fmtTime(p.ts), times: patternTimes(p.pattern) })));
+  const out = new Set();
+  segs.forEach((g, i) => { const to = i + 1 < segs.length ? segs[i + 1].from : '24:00'; g.times.filter(t => t >= g.from && t < to).forEach(t => out.add(t)); });
+  return sortTimes([...out]);
 }
 
 // A tour started with details to follow stays out of the report until a guide completes it.
@@ -335,7 +364,7 @@ function nextInOrder(s, date) {
 // ---------- TV ----------
 function tvStatus(s, t) {
   const date = dayKey(t), join = s.settings.joinWindowMin * MIN, pre = CONFIG.preCallMin * MIN;
-  const slots = sortTimes(s.settings.tourTimes);
+  const slots = dayTimes(s, date);
   const today = s.tours.filter(x => x.date === date);
   const joining = today.filter(x => x.status === 'running' && x.walkIns && x.startFrom === 'start' && t - x.start < join).sort((a, b) => b.start - a.start)[0];
   const called = slots.find(sl => { const tr = slotTour(s, date, sl), ms = at(date, sl);
@@ -358,7 +387,7 @@ function computeReport(s, from, to, atTime) {
   const run = inRange.filter(x => x.status === 'running' || x.status === 'done');
   const noTour = inRange.filter(x => x.status === 'no-tour');
   const unlogged = [];
-  days.forEach(d => sortTimes(s.settings.tourTimes).forEach(sl => { if (!slotTour(s, d, sl) && at(d, sl) + join <= t) unlogged.push({ date: d, slot: sl }); }));
+  days.forEach(d => dayTimes(s, d).forEach(sl => { if (!slotTour(s, d, sl) && at(d, sl) + join <= t) unlogged.push({ date: d, slot: sl }); }));
   const sum = a => a.reduce((n, x) => n + x, 0);
   const avg = a => a.length ? sum(a) / a.length : null;
   const durs = a => a.filter(x => x.status === 'done').map(x => (x.end - x.start) / MIN);

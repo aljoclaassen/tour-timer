@@ -57,7 +57,7 @@ function apiTv(store) {
   const tours = s.tours.filter(t => t.date === today).map(t => ({
     id: t.id, date: t.date, slot: t.slot, type: t.type, status: t.status, guideId: t.guideId, start: t.start, plannedAt: t.plannedAt,
     walkIns: t.walkIns, startFrom: t.startFrom, splitId: t.splitId, splitLabel: t.splitLabel, relatedSlot: t.relatedSlot }));
-  return { ok: true, serverTime: store.now(), settings: publicSettings(st), guides: CONFIG.guides, tours, promo: store.promo(today) };
+  return { ok: true, serverTime: store.now(), settings: publicSettings(st), guides: CONFIG.guides, tours, promo: store.promo(today), patterns: s.patterns[today] || [] };
 }
 
 // ---------- phones: send queued changes, get today's changes back ----------
@@ -94,7 +94,7 @@ const FIELD = {
   tourId: v => RE.id.test(v), newId: v => RE.id.test(v), date: v => RE.day.test(v), slot: v => RE.hm.test(v),
   relatedSlot: v => v === null || RE.hm.test(v), pub: v => isCount(v), booked: v => isCount(v), selfGuided: v => isCount(v),
   group: v => isText(v, 80), reason: v => isText(v, 300), kind: v => v in CONFIG.kinds, startFrom: v => v in CONFIG.points,
-  endAt: v => v in CONFIG.points, mode: v => v in CONFIG.points, tourType: v => CONFIG.extraTypes.includes(v),
+  endAt: v => v in CONFIG.points, pattern: v => v in PATTERNS, mode: v => v in CONFIG.points, tourType: v => CONFIG.extraTypes.includes(v),
   time: v => typeof v === 'number', start: v => typeof v === 'number', end: v => v === null || typeof v === 'number', plannedAt: v => typeof v === 'number',
   pending: v => typeof v === 'boolean', value: v => typeof v === 'boolean', override: v => typeof v === 'boolean',
   to: v => isGuide(v), guideId: v => isGuide(v), order: v => Array.isArray(v) && v.length <= 30 && v.every(isGuide),
@@ -113,11 +113,12 @@ const OP_FIELDS = {
   correct: ['tourId', 'start', 'end', 'kind', 'pub', 'booked', 'group', 'selfGuided', 'reason'],
   order: ['date', 'order'],
   mode: ['mode'],
+  pattern: ['date', 'pattern'],
 };
 const REQUIRED = { claim: ['tourId', 'date', 'slot'], createExtra: ['tourId', 'date', 'tourType', 'plannedAt'], counts: ['tourId'],
   split: ['tourId', 'newId', 'to', 'pub', 'booked'], walkins: ['tourId', 'value'], start: ['tourId', 'time'], details: ['tourId'],
   end: ['tourId', 'time'], noTour: ['tourId', 'date', 'reason'], handover: ['tourId', 'to'], correct: ['tourId', 'reason'],
-  order: ['date', 'order'], mode: ['mode'] };
+  order: ['date', 'order'], mode: ['mode'], pattern: ['date', 'pattern'] };
 
 function isCount(v) { return Number.isInteger(v) && v >= 0 && v <= CONFIG.maxGuests; }
 function isText(v, max) { return typeof v === 'string' && v.length <= max; }
@@ -134,6 +135,7 @@ function validateOp(op, nowMs, fromAdmin) {
   for (const k of REQUIRED[op.type]) if (op[k] === undefined || op[k] === null || op[k] === '') return `The change is missing ${k}.`;
   for (const k of fields) if (op[k] !== undefined && op[k] !== null && !FIELD[k](op[k])) return `The change has an invalid ${k}.`;
   for (const k of ['time', 'start', 'end', 'plannedAt']) if (typeof op[k] === 'number' && (op[k] < nowMs - (API.pastDaysAllowed + 1) * 24 * 3600000 || op[k] > nowMs + 24 * 3600000)) return `The change has an invalid ${k}.`;
+  if (op.type === 'createExtra' && op.plannedAt > at(op.date, CONFIG.latestTour)) return `A tour cannot be set for later than ${CONFIG.latestTour}.`;
   return '';
 }
 
@@ -173,6 +175,7 @@ function apiAdmin(req, store) {
 function adminSettings(n, store, old, today) {
   const times = Array.isArray(n.tourTimes) ? [...new Set(n.tourTimes)].sort() : [];
   if (!times.length || times.length > 24 || !times.every(t => RE.hm.test(t))) return fail('Add at least one tour time, each as HH:MM.');
+  if (times.some(t => t > CONFIG.latestTour)) return `Tour times cannot be later than ${CONFIG.latestTour}.`;
   const join = Number(n.joinWindowMin);
   if (!Number.isInteger(join) || join < CONFIG.joinWindowLimits[0] || join > CONFIG.joinWindowLimits[1]) return fail(`Set the join window between ${CONFIG.joinWindowLimits[0]} and ${CONFIG.joinWindowLimits[1]} minutes.`);
   if (!RE.hm.test(n.autoSendTime || '')) return fail('Enter the automatic report time as HH:MM.');

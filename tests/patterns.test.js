@@ -1,0 +1,49 @@
+// Checks the tour-pattern rules. Run with: node tests/patterns.test.js
+// It loads the real assets/core.js and platform/apps-script/Api.gs, so a pass means the live rules pass.
+const fs = require('fs'), path = require('path'), vm = require('vm'), assert = require('assert');
+const root = path.join(__dirname, '..');
+const code = fs.readFileSync(path.join(root, 'assets/core.js'), 'utf8') + '\n' + fs.readFileSync(path.join(root, 'platform/apps-script/Api.gs'), 'utf8')
+  + '\n;this.t = { CONFIG, patternTimes, dayTimes, buildState, freshServer, validateOp, at, tvStatus, computeReport, PATTERNS };';
+const ctx = vm.createContext({ console }); vm.runInContext(code, ctx);
+const T = ctx.t;
+T.CONFIG.guides = [{ id: 'g1', name: 'Thandi' }];
+let passed = 0;
+const test = (name, fn) => { try { fn(); passed++; console.log('PASS', name); } catch (e) { console.log('FAIL', name, '\n  ', e.message); process.exitCode = 1; } };
+const day = '2026-12-18', ms = (hm) => T.at(day, hm);
+const patternOp = (pattern, hm, n) => ({ uid: 'p' + n + 'xxxxxx', type: 'pattern', ts: ms(hm), actor: 'g1', day, date: day, pattern, seq: n });
+
+test('hourly runs on the half hour from 08:30 to 16:30', () =>
+  assert.deepStrictEqual([...T.patternTimes('hourly')], ['08:30','09:30','10:30','11:30','12:30','13:30','14:30','15:30','16:30']));
+test('half-hourly runs every 30 minutes from 08:30 to 16:30', () => {
+  const t = T.patternTimes('half'); assert.strictEqual(t[0], '08:30'); assert.strictEqual(t[1], '09:00'); assert.strictEqual(t.at(-1), '16:30'); assert.strictEqual(t.length, 17); });
+test('busy has no preset times', () => assert.strictEqual(T.patternTimes('busy').length, 0));
+test('a day with no pattern uses the Settings times', () => {
+  const s = T.buildState([], null); assert.deepStrictEqual([...T.dayTimes(s, day)], [...s.settings.tourTimes]); });
+test('setting half-hourly at 07:00 gives the half-hourly day', () => {
+  const s = T.buildState([patternOp('half', '07:00', 1)], null); assert.strictEqual(T.dayTimes(s, day).length, 17); });
+test('switching to busy at 11:00 keeps the times already past and drops the rest', () => {
+  const s = T.buildState([patternOp('hourly', '07:00', 1), patternOp('busy', '11:00', 2)], null);
+  assert.deepStrictEqual([...T.dayTimes(s, day)], ['08:30', '09:30', '10:30']); });
+test('switching hourly to half-hourly at 12:00 keeps 08:30 to 11:30 hourly, then every half hour', () => {
+  const s = T.buildState([patternOp('hourly', '07:00', 1), patternOp('half', '12:00', 2)], null);
+  const t = [...T.dayTimes(s, day)]; assert.deepStrictEqual(t.slice(0, 4), ['08:30', '09:30', '10:30', '11:30']); assert.ok(t.includes('12:00') && t.includes('12:30') && !t.includes('11:00')); });
+test('a time passed before a switch to busy is not reported as missed', () => {
+  const s = T.buildState([patternOp('hourly', '07:00', 1), patternOp('busy', '11:00', 2)], null);
+  const r = T.computeReport(s, day, day, ms('17:00')); assert.strictEqual(r.unlogged.length, 3); // only 08:30, 09:30, 10:30, which really were slots
+  const later = T.dayTimes(s, day).includes('11:30'); assert.strictEqual(later, false); });
+test('choosing the same pattern twice records one change', () => {
+  const s = T.buildState([patternOp('half', '07:00', 1), patternOp('half', '07:05', 2)], null); assert.strictEqual(s.patterns[day].length, 1); });
+test('the TV status uses the pattern: next tour after 09:10 on half-hourly is 09:30', () => {
+  const s = T.buildState([patternOp('half', '07:00', 1)], null); assert.strictEqual(T.tvStatus(s, ms('09:10')).next, '09:30'); });
+test('the TV status in busy mode has no next preset tour', () => {
+  const s = T.buildState([patternOp('busy', '07:00', 1)], null); assert.strictEqual(T.tvStatus(s, ms('09:10')).next, undefined); });
+const send = (op) => T.validateOp(Object.assign({ uid: 'abcdef1', ts: Date.now(), actor: 'g1', day: '2026-12-18' }, op), Date.now(), false);
+test('a pattern change from a guide is accepted', () => assert.strictEqual(send({ type: 'pattern', date: day, pattern: 'busy' }), ''));
+test('an unknown pattern is refused', () => assert.ok(send({ type: 'pattern', date: day, pattern: 'weekly' }).includes('invalid')));
+test('an extra tour at 19:00 is accepted', () => {
+  const op = { type: 'createExtra', tourId: 'x1', date: day, tourType: 'Extra', plannedAt: ms('19:00') };
+  assert.strictEqual(T.validateOp(Object.assign({ uid: 'abcdef2', ts: ms('18:00'), actor: 'g1', day }, op), ms('18:30'), false), ''); });
+test('an extra tour at 19:01 is refused', () => {
+  const op = { type: 'createExtra', tourId: 'x1', date: day, tourType: 'Extra', plannedAt: ms('19:01') };
+  assert.ok(T.validateOp(Object.assign({ uid: 'abcdef3', ts: ms('18:00'), actor: 'g1', day }, op), ms('18:30'), false).includes('19:00')); });
+console.log(`\n${passed} passed`);

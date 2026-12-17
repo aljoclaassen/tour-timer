@@ -165,6 +165,19 @@ Each answer follows the six parts from the SOP.
 
 **What would change it:** the go-live gate in section 6.
 
+### Why does a "tour pattern" decide the day's tour times, and why 19:00?
+**Question:** why can the phone choose hourly, every half hour or custom, and why can no tour be set later than 19:00?
+
+**Answer:** tour timing changes from day to day, so the day's tour times come from a pattern chosen on the phone, and 19:00 is the latest time any tour can be set for.
+
+**Everyday picture:** a bus timetable that the driver can swap for "every 30 minutes" when the crowd grows, but never past the last bus of the night.
+
+**Terms:** a *pattern* is a rule that produces tour times (hourly on the half hour, every half hour, or none for custom/busy). A change is saved as one entry, like every other change, so it shows in the change log and works without signal (see "Why is every change saved as a separate entry").
+
+**Why this and not the alternative:** a fixed list of times in the Settings tab would need the admin page open every time the day changes. A pattern is one tap, and a change applies from the moment it is made, so times already past are still judged by the earlier pattern and are not reported as missed.
+
+**What would change the answer:** if the day's pattern should be set only by a manager, it would need a sign-in again. The patterns run from 08:30 to 16:30; the last tour varies from 16:00 to 17:00, and 19:00 leaves room for late and extra tours.
+
 ## 5. Common jobs
 
 | Job | How |
