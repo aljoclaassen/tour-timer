@@ -264,3 +264,15 @@ body[data-page="tv"] .tv { width: 100vw; height: 100vh; aspect-ratio: auto; bord
 body[data-page="phone"] { padding-block: var(--sp-3) var(--sp-6); }
 .tag { justify-self: start; }
 .toast { z-index: 10; }
+
+/* Simple phone (simple.html) */
+.sp-pats, .sp-names { display: grid; gap: var(--sp-2); }
+.sp-pats { grid-template-columns: repeat(3, 1fr); }
+.sp-names { grid-template-columns: repeat(2, 1fr); }
+.sp-pats .btn, .sp-name { min-height: 56px; }
+.sp-name { justify-content: flex-start; gap: var(--sp-3); }
+.sp-dot { display: inline-grid; place-items: center; width: 32px; height: 32px; border-radius: 50%; background: var(--accent-soft); font-weight: 600; flex: none; }
+.sp-next { display: grid; gap: var(--sp-1); padding: var(--sp-4); border: 1px solid var(--line); border-radius: var(--radius); background: var(--surface-2); }
+.sp-time { font-size: 3rem; font-weight: 600; line-height: 1.1; }
+.sp-start { min-height: 64px; font-size: var(--fs-l); }
+.sp-start[disabled] { opacity: .5; cursor: not-allowed; }

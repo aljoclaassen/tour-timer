@@ -7,7 +7,11 @@ Newest first. Versions follow SemVer. Each entry records the live Apps Script de
 - No tour can be set for later than 19:00 (extra tours and the admin tour times).
 - The TV answer now carries today's pattern changes.
 - Added `tests/patterns.test.js` (15 checks).
-- Service worker cache is now `tour-timer-v4`.
+- **Slice 1b, the simple phone** (`simple.html`, `assets/simple.js`): pick the day's pattern, tap a name, change the time, enter guests (optional), Start now. No codes. Works without signal.
+- New change types `assign` (change the guide on a tour not yet started) and `retime` (change its time). A custom time is a tour time for that day. Pattern changes can come from the phone before anyone has tapped a name.
+- The TV reads the day's pattern, so it shows the same next time as the phone.
+- `tests/simple-phone.test.js`: 10 browser checks against the real page (Chromium), including no signal. `tests/patterns.test.js` now has 18.
+- Service worker cache is now `tour-timer-v5`.
 
 ### Earlier, documentation only
 - `platform/apps-script/Core.gs` brought up to date with the live editor; it was not updated on 13 November.

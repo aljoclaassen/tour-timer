@@ -178,6 +178,19 @@ Each answer follows the six parts from the SOP.
 
 **What would change the answer:** if the day's pattern should be set only by a manager, it would need a sign-in again. The patterns run from 08:30 to 16:30; the last tour varies from 16:00 to 17:00, and 19:00 leaves room for late and extra tours.
 
+### Why a separate simple phone page, and not a change to the existing one?
+**Question:** why is there a `simple.html` beside `phone.html`?
+
+**Answer:** the simple page is a second front door to the same system, so the full phone page keeps working untouched.
+
+**Everyday picture:** a side door with one big handle, while the main door with all its locks stays as it was.
+
+**Term:** a *page* is one screen with its own web address. Both pages use the same shared rules (`core.js`), the same Sheet and the same TV.
+
+**Why this and not the alternative:** rebuilding `phone.html` would have removed the full mode (sign-in, counts, splits, reasons) that may be wanted later, and it would have put the working system at risk in the busiest week.
+
+**What would change the answer:** if the full phone is never used again, it can be retired and the simple page can become the only phone.
+
 ## 5. Common jobs
 
 | Job | How |

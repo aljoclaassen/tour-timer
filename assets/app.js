@@ -146,7 +146,8 @@ async function syncTv() {
     server = freshServer(r.settings);
     server.tours = r.tours || [];
     tvPromo = r.promo || [];
-    saved.set('tt:tv', { day: dayKey(now()), settings: r.settings, guides: CONFIG.guides, tours: server.tours, promo: tvPromo });
+    server.patterns[dayKey(now())] = r.patterns || [];   // the day's tour pattern, so the TV shows the same times as the phone
+    saved.set('tt:tv', { day: dayKey(now()), settings: r.settings, guides: CONFIG.guides, tours: server.tours, promo: tvPromo, patterns: r.patterns || [] });
   } catch (e) { /* no signal: keep showing the last answer */ }
 }
 function loadTvCache() {
@@ -155,7 +156,7 @@ function loadTvCache() {
   server = freshServer(c.settings);
   CONFIG.guides = c.guides || [];
   tvPromo = c.promo || [];
-  if (c.day === dayKey(now())) server.tours = c.tours || [];
+  if (c.day === dayKey(now())) { server.tours = c.tours || []; server.patterns[c.day] = c.patterns || []; }
 }
 
 // ---------- phone ----------
@@ -436,6 +437,7 @@ function renderPhone() {
   if (ui.setupError) { el.innerHTML = `<div class="ph-head"><h2>Tour log</h2></div><p class="notice warn">${esc(ui.setupError)}</p>`; return; }
   if (!CONFIG.guides.length) { el.innerHTML = `<div class="ph-head"><h2>${CONFIG.points[phoneMode]}</h2>${netPill()}</div>
     <p class="notice warn">${online ? 'Loading the guide list.' : 'This phone needs signal once to load the guide list. Check the data connection.'}</p>`; return; }
+  if (typeof renderSimple === 'function') return renderSimple(el);   // simple.html loads simple.js; phone.html does not
   if (phoneMode === 'end') return renderEndPoint(el);
   if (!phoneGuide) {
     const s = phoneState(), date = dayKey(now());

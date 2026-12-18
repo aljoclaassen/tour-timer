@@ -1,0 +1,154 @@
+// Walks the simple phone page in a real browser (Chromium) against a stand-in server that runs the real Api.gs and core.js.
+// Needs Playwright:  NODE_PATH=/opt/npm-tools/node_modules node tests/simple-phone.test.js
+// The clock is fixed at 09:50 on 18 December 2026 (Johannesburg). Sample guides only.
+process.env.TZ = 'Africa/Johannesburg';
+const fs = require('fs'), path = require('path'), http = require('http'), vm = require('vm'), assert = require('assert');
+const { chromium } = require('playwright');
+const root = path.join(__dirname, '..');
+const FIXED = new Date('2026-12-18T09:50:00+02:00').getTime(), BOOT = Date.now();
+const code = fs.readFileSync(path.join(root, 'assets/core.js'), 'utf8') + '\n' + fs.readFileSync(path.join(root, 'platform/apps-script/Api.gs'), 'utf8')
+  + '\n;this.t = { CONFIG, apiHandle, buildState, tvStatus, simpleView, dayTimes, dayKey, at, fmtTime };';
+const ctx = vm.createContext({ console }); vm.runInContext(code, ctx); const T = ctx.t;
+
+let ops, seq;
+const reset = () => { ops = []; seq = 1; };
+const store = {
+  now: () => FIXED + (Date.now() - BOOT),
+  settings: () => ({ tourTimes: ['08:30', '09:30', '10:30', '11:30'], joinWindowMin: 15, autoSendTime: '17:00', reportEmail: '', adminCode: '123456', phoneKey: 'testkey1', salt: 'testsalt' }),
+  guides: () => [['g1', 'Thandi', '2481'], ['g2', 'Pieter', '3702'], ['g3', 'Sam', '6043']].map(([id, name, code]) => ({ id, name, code, active: true })),
+  opsForDays: (from, to) => ops.filter(o => o.day >= from && o.day <= to), opsSince: (day, since) => ops.filter(o => o.day === day && o.seq > since),
+  uidsSince: () => Object.fromEntries(ops.map(o => [o.uid, true])), withLock: fn => fn(), promo: () => [],
+  append: list => list.forEach(o => ops.push(Object.assign({}, o, { seq: seq++ }))),
+};
+const state = () => T.buildState(ops, store.settings());
+const today = '2026-12-18';
+
+const server = http.createServer((req, res) => {
+  if (req.method === 'POST') { let b = ''; req.on('data', d => b += d); req.on('end', () => { res.setHeader('content-type', 'application/json'); res.end(JSON.stringify(T.apiHandle(JSON.parse(b), store))); }); return; }
+  let f = path.join(root, decodeURIComponent(req.url.split('?')[0]).replace(/^\/+/, '') || 'index.html');
+  if (!fs.existsSync(f) || fs.statSync(f).isDirectory()) { res.statusCode = 404; return res.end(); }
+  let body = fs.readFileSync(f);
+  if (f.endsWith('config.js')) body = Buffer.concat([body, Buffer.from("\nCONFIG.apiUrl = '/api';\n")]);
+  res.setHeader('content-type', { '.js': 'text/javascript', '.html': 'text/html', '.css': 'text/css', '.png': 'image/png' }[path.extname(f)] || 'text/plain'); res.end(body);
+});
+
+let passed = 0;
+async function main() {
+  await new Promise(r => server.listen(0, r));
+  const base = `http://localhost:${server.address().port}`;
+  const browser = await chromium.launch();
+  const open = async (page = 'simple.html') => {
+    reset();
+    const context = await browser.newContext({ viewport: { width: 375, height: 800 }, timezoneId: 'Africa/Johannesburg', serviceWorkers: 'block' });
+    const p = await context.newPage();
+    await p.clock.install({ time: FIXED });
+    await p.goto(`${base}/${page}?key=testkey1`);
+    await p.waitForSelector('#phone .ph-head');
+    return { context, p };
+  };
+  const wait = async (fn, what) => { for (let i = 0; i < 40; i++) { if (fn()) return; await new Promise(r => setTimeout(r, 100)); } throw new Error('Timed out waiting for: ' + what); };
+  const test = async (name, fn) => { try { await fn(); passed++; console.log('PASS', name); } catch (e) { console.log('FAIL', name, '\n  ', e.message); process.exitCode = 1; } };
+
+  await test('the page opens with the three patterns, the guide names and Start now switched off', async () => {
+    const { context, p } = await open();
+    await p.waitForSelector('#sp-g-g1');
+    assert.strictEqual(await p.locator('.sp-pats button').count(), 3);
+    assert.strictEqual(await p.locator('.sp-name').count(), 3);
+    assert.ok(await p.locator('#sp-start').isDisabled());
+    assert.ok(await p.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth), 'sideways scrolling at 375 px');
+    await p.screenshot({ path: path.join(__dirname, 'simple-phone-375.png') });
+    await context.close(); });
+
+  await test('Every half hour shows 10:00 as the next tour, and the server keeps the pattern', async () => {
+    const { context, p } = await open(); await p.waitForSelector('#sp-g-g1');
+    await p.click('#sp-pat-half');
+    await p.waitForFunction(() => document.getElementById('sp-time-show').textContent === '10:00');
+    await wait(() => ops.some(o => o.type === 'pattern' && o.pattern === 'half'), 'pattern saved on the server');
+    await context.close(); });
+
+  await test('Hourly shows 10:30 as the next tour', async () => {
+    const { context, p } = await open(); await p.waitForSelector('#sp-g-g1');
+    await p.click('#sp-pat-hourly');
+    await p.waitForFunction(() => document.getElementById('sp-time-show').textContent === '10:30');
+    await context.close(); });
+
+  await test('tapping a name takes the tour, Start now starts it with the guests, and the TV sees both', async () => {
+    const { context, p } = await open(); await p.waitForSelector('#sp-g-g1');
+    await p.click('#sp-pat-half'); await p.click('#sp-g-g1');
+    await p.waitForFunction(() => document.getElementById('sp-who').textContent.includes('Thandi'));
+    assert.ok(await p.locator('#sp-start').isEnabled());
+    await wait(() => ops.some(o => o.type === 'claim' && o.slot === '10:00' && o.actor === 'g1'), 'claim saved');
+    const tv1 = T.apiHandle({ action: 'tv' }, store); assert.strictEqual(tv1.tours[0].guideId, 'g1'); assert.strictEqual(tv1.tours[0].slot, '10:00');
+    await p.fill('#sp-guests', '12'); await p.click('#sp-start');
+    await wait(() => ops.some(o => o.type === 'start'), 'start saved');
+    const t = state().tours[0]; assert.strictEqual(t.status, 'running'); assert.strictEqual(t.pub, 12);
+    await p.waitForFunction(() => document.getElementById('sp-time-show').textContent === '10:30');
+    await context.close(); });
+
+  await test('changing the guide, then the time, updates the same tour', async () => {
+    const { context, p } = await open(); await p.waitForSelector('#sp-g-g1');
+    await p.click('#sp-pat-half'); await p.click('#sp-g-g1'); await p.click('#sp-g-g2');
+    await p.waitForFunction(() => document.getElementById('sp-who').textContent.includes('Pieter'));
+    await p.fill('#sp-time', '10:15'); await p.click('#sp-settime');
+    await p.waitForFunction(() => document.getElementById('sp-time-show').textContent === '10:15');
+    await wait(() => ops.some(o => o.type === 'retime'), 'retime saved');
+    const tours = state().tours; assert.strictEqual(tours.length, 1); assert.strictEqual(tours[0].slot, '10:15'); assert.strictEqual(tours[0].guideId, 'g2');
+    await context.close(); });
+
+  await test('Custom / busy: set 11:20, tap a name, and the TV status shows 11:20 with that guide', async () => {
+    const { context, p } = await open(); await p.waitForSelector('#sp-g-g1');
+    await p.click('#sp-pat-busy');
+    await p.waitForFunction(() => document.getElementById('sp-time-show').textContent === '--:--');
+    await p.fill('#sp-time', '11:20'); await p.click('#sp-settime');
+    await p.waitForFunction(() => document.getElementById('sp-time-show').textContent === '11:20');
+    await p.click('#sp-g-g3');
+    await wait(() => ops.some(o => o.type === 'claim' && o.slot === '11:20'), 'custom claim saved');
+    const st = T.tvStatus(state(), store.now()); assert.strictEqual(st.next, '11:20');
+    assert.strictEqual(state().tours[0].guideId, 'g3');
+    await context.close(); });
+
+  await test('no signal: changes wait on the phone and arrive with their original times when signal returns', async () => {
+    const { context, p } = await open(); await p.waitForSelector('#sp-g-g1');
+    await context.setOffline(true);
+    await p.click('#sp-pat-half'); await p.click('#sp-g-g1');
+    await p.waitForFunction(() => document.getElementById('sp-who').textContent.includes('Thandi'));
+    await p.waitForTimeout(600);
+    assert.strictEqual(ops.length, 0, 'nothing should have reached the server yet');
+    assert.ok((await p.locator('.pill').textContent()).includes('No signal'));
+    await context.setOffline(false);
+    await p.evaluate(() => window.dispatchEvent(new Event('online')));
+    await wait(() => ops.length === 2, 'both changes synced');
+    assert.deepStrictEqual(ops.map(o => o.type), ['pattern', 'claim']);
+    await context.close(); });
+
+  await test('a tour cannot be set later than 19:00: 19:30 is refused on the phone, 19:00 is accepted', async () => {
+    const { context, p } = await open(); await p.waitForSelector('#sp-g-g1');
+    await p.click('#sp-pat-busy'); await p.waitForFunction(() => document.getElementById('sp-time-show').textContent === '--:--');
+    await p.fill('#sp-time', '19:30'); await p.click('#sp-settime');
+    await p.waitForSelector('#toast:not([hidden])'); assert.ok((await p.locator('#toast').textContent()).includes('19:00'));
+    assert.strictEqual(await p.locator('#sp-time-show').textContent(), '--:--');
+    await p.fill('#sp-time', '19:00'); await p.click('#sp-settime');
+    await p.waitForFunction(() => document.getElementById('sp-time-show').textContent === '19:00');
+    await context.close(); });
+
+  await test('the TV shows the phone\'s pattern, the next time and the guide', async () => {
+    const { context, p } = await open(); await p.waitForSelector('#sp-g-g1');
+    await p.click('#sp-pat-half'); await p.click('#sp-g-g1');
+    await wait(() => ops.some(o => o.type === 'claim'), 'claim saved');
+    const tvc = await browser.newContext({ viewport: { width: 1280, height: 720 }, timezoneId: 'Africa/Johannesburg', serviceWorkers: 'block' });
+    const tv = await tvc.newPage(); await tv.clock.install({ time: FIXED });
+    await tv.goto(`${base}/tv.html`);
+    await tv.waitForFunction(() => /10:00/.test(document.getElementById('tv-main').textContent) && /Thandi/.test(document.getElementById('tv-main').textContent));
+    await tv.screenshot({ path: path.join(__dirname, 'tv-half-hourly.png') });
+    await tvc.close(); await context.close(); });
+
+  await test('the full phone page still opens as before', async () => {
+    const { context, p } = await open('phone.html');
+    await p.waitForSelector('text=Enter your guide code');
+    assert.strictEqual(await p.locator('.sp-pats').count(), 0);
+    await context.close(); });
+
+  await browser.close(); server.close();
+  console.log(`\n${passed} passed`);
+}
+main().catch(e => { console.error(e); process.exit(1); });

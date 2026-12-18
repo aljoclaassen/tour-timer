@@ -114,11 +114,13 @@ const OP_FIELDS = {
   order: ['date', 'order'],
   mode: ['mode'],
   pattern: ['date', 'pattern'],
+  assign: ['tourId', 'to'],
+  retime: ['tourId', 'slot'],
 };
 const REQUIRED = { claim: ['tourId', 'date', 'slot'], createExtra: ['tourId', 'date', 'tourType', 'plannedAt'], counts: ['tourId'],
   split: ['tourId', 'newId', 'to', 'pub', 'booked'], walkins: ['tourId', 'value'], start: ['tourId', 'time'], details: ['tourId'],
   end: ['tourId', 'time'], noTour: ['tourId', 'date', 'reason'], handover: ['tourId', 'to'], correct: ['tourId', 'reason'],
-  order: ['date', 'order'], mode: ['mode'], pattern: ['date', 'pattern'] };
+  order: ['date', 'order'], mode: ['mode'], pattern: ['date', 'pattern'], assign: ['tourId', 'to'], retime: ['tourId', 'slot'] };
 
 function isCount(v) { return Number.isInteger(v) && v >= 0 && v <= CONFIG.maxGuests; }
 function isText(v, max) { return typeof v === 'string' && v.length <= max; }
@@ -131,10 +133,11 @@ function validateOp(op, nowMs, fromAdmin) {
   if (!fields) return `"${op.type}" is not a change a phone can send.`;
   if (typeof op.ts !== 'number' || op.ts < nowMs - API.pastDaysAllowed * 24 * 3600000 || op.ts > nowMs + 2 * MIN) return 'The change has a time outside the allowed window. Check the phone clock.';
   if (!RE.day.test(op.day || '')) return 'The change had no valid date.';
-  if (!(isGuide(op.actor) || (op.actor === 'admin' && (fromAdmin || op.type === 'handover' || op.type === 'mode')))) return 'The change named a guide who is not in the Guides tab.';
+  if (!(isGuide(op.actor) || (op.actor === 'admin' && (fromAdmin || op.type === 'handover' || op.type === 'mode' || op.type === 'pattern')))) return 'The change named a guide who is not in the Guides tab.';
   for (const k of REQUIRED[op.type]) if (op[k] === undefined || op[k] === null || op[k] === '') return `The change is missing ${k}.`;
   for (const k of fields) if (op[k] !== undefined && op[k] !== null && !FIELD[k](op[k])) return `The change has an invalid ${k}.`;
   for (const k of ['time', 'start', 'end', 'plannedAt']) if (typeof op[k] === 'number' && (op[k] < nowMs - (API.pastDaysAllowed + 1) * 24 * 3600000 || op[k] > nowMs + 24 * 3600000)) return `The change has an invalid ${k}.`;
+  if ((op.type === 'claim' || op.type === 'retime') && op.slot > CONFIG.latestTour) return `A tour cannot be set for later than ${CONFIG.latestTour}.`;
   if (op.type === 'createExtra' && op.plannedAt > at(op.date, CONFIG.latestTour)) return `A tour cannot be set for later than ${CONFIG.latestTour}.`;
   return '';
 }

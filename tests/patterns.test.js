@@ -46,4 +46,9 @@ test('an extra tour at 19:00 is accepted', () => {
 test('an extra tour at 19:01 is refused', () => {
   const op = { type: 'createExtra', tourId: 'x1', date: day, tourType: 'Extra', plannedAt: ms('19:01') };
   assert.ok(T.validateOp(Object.assign({ uid: 'abcdef3', ts: ms('18:00'), actor: 'g1', day }, op), ms('18:30'), false).includes('19:00')); });
+test('a claim for 19:30 is refused by the server', () => assert.ok(send({ type: 'claim', tourId: 'c1', date: day, slot: '19:30' }).includes('19:00')));
+test('a retime to 19:30 is refused by the server', () => assert.ok(send({ type: 'retime', tourId: 'c1', slot: '19:30' }).includes('19:00')));
+test('a custom time set by hand counts as a tour time that day', () => {
+  const s = T.buildState([patternOp('busy', '07:00', 1), { uid: 'c1xxxxxx', type: 'claim', ts: ms('09:00'), actor: 'g1', day, date: day, slot: '11:20', tourId: 'c1', seq: 2 }], null);
+  assert.deepStrictEqual([...T.dayTimes(s, day)], ['11:20']); });
 console.log(`\n${passed} passed`);

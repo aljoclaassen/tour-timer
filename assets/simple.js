@@ -1,0 +1,70 @@
+/* Tour Timer, simple phone: one screen for the start point. Pick the day's pattern, tap a name, change the time if needed, start.
+   Loaded by simple.html before app.js. It reuses app.js for syncing and saving (dispatch, queue, phoneState), so it works without signal.
+   No codes: tapping a name is all it takes, and the change log records the name tapped. */
+
+const sp = { guide: null, slot: null, guests: '' };   // the last name tapped, a time chosen before anyone is on the tour, and the optional guest count
+
+function renderSimple(el) {
+  const s = phoneState(), t = now(), date = dayKey(t), v = simpleView(s, date, t), pat = currentPattern(s, date);
+  const slot = v.tour ? v.slot : (sp.slot || v.slot);
+  const guide = v.tour ? v.tour.guideId : null;
+  const patBtn = k => `<button type="button" class="btn" id="sp-pat-${k}" data-sact="pattern" data-v="${k}" aria-pressed="${pat === k}">${PATTERNS[k]}</button>`;
+  const nameBtn = g => `<button type="button" class="btn sp-name" id="sp-g-${g.id}" data-sact="guide" data-v="${g.id}" aria-pressed="${guide === g.id}"><span class="sp-dot" aria-hidden="true">${esc(g.name.charAt(0).toUpperCase())}</span>${esc(g.name)}</button>`;
+  el.innerHTML = `<div class="ph-head"><h2>Tour timer</h2>${netPill()}</div>${envTag()}
+    <p class="small muted">${fmtDate(date)} · <span class="num">${fmtTime(t)}</span></p>
+    <div class="stack"><span class="small" id="sp-pat-lbl"><strong>Tours today</strong></span>
+      <div class="sp-pats" role="group" aria-labelledby="sp-pat-lbl">${['hourly', 'half', 'busy'].map(patBtn).join('')}</div></div>
+    <div class="sp-next" aria-live="polite">
+      <span class="small muted">Next tour</span>
+      <span class="sp-time num" id="sp-time-show">${slot || '--:--'}</span>
+      <span id="sp-who">${guide ? `With <strong>${esc(guideName(guide))}</strong>` : slot ? 'Tap a name to take it' : 'Set a time below, then tap a name'}</span>
+    </div>
+    <div class="stack"><span class="small" id="sp-who-lbl"><strong>Who is guiding?</strong></span>
+      <div class="sp-names" role="group" aria-labelledby="sp-who-lbl">${CONFIG.guides.map(nameBtn).join('')}</div></div>
+    <div class="field"><label for="sp-guests">Guests (optional)</label>
+      <input id="sp-guests" type="number" inputmode="numeric" min="0" max="${CONFIG.maxGuests}" value="${esc(sp.guests)}"></div>
+    <button type="button" class="btn primary sp-start" id="sp-start" data-sact="start"${v.tour ? '' : ' disabled'}>Start now</button>
+    ${v.tour ? '' : '<p class="hint">Tap a name first. Then Start now is ready.</p>'}
+    <div class="field"><label for="sp-time">Change the time</label>
+      <div class="row-flex"><input id="sp-time" type="time" value="${slot || ''}"><button type="button" class="btn" id="sp-settime" data-sact="settime">Set time</button></div>
+      <span class="hint">Latest possible: ${CONFIG.latestTour}.</span></div>`;
+}
+
+document.addEventListener('input', e => { if (e.target.id === 'sp-guests') sp.guests = e.target.value; });
+
+document.addEventListener('click', e => {
+  const b = e.target.closest && e.target.closest('[data-sact]');
+  if (!b || typeof renderSimple !== 'function') return;
+  const s = phoneState(), t = now(), date = dayKey(t), v = simpleView(s, date, t), act = b.dataset.sact;
+  const actor = (v.tour && v.tour.guideId) || sp.guide || 'admin';
+  if (act === 'pattern') { dispatch({ type: 'pattern', actor: sp.guide || 'admin', date, pattern: b.dataset.v }); return; }
+  if (act === 'guide') {
+    const id = b.dataset.v; sp.guide = id;
+    if (v.tour) { if (v.tour.guideId !== id) dispatch({ type: 'assign', actor: id, tourId: v.tour.id, to: id }); else renderSimple(document.getElementById('phone')); return; }
+    const slot = sp.slot || v.slot;
+    if (!slot) { toast('Set a time first.'); return; }
+    sp.slot = null;
+    dispatch({ type: 'claim', actor: id, tourId: newId('t'), date, slot });
+    return;
+  }
+  if (act === 'settime') {
+    const val = document.getElementById('sp-time').value;
+    if (!HM_RE.test(val)) { toast('Enter a time, for example 10:45.'); return; }
+    if (val > CONFIG.latestTour) { toast(`The latest tour time is ${CONFIG.latestTour}.`); return; }
+    if (v.tour) {
+      if (val === v.tour.slot) return;
+      if (slotTour(s, date, val)) { toast('That time is already used.'); return; }
+      dispatch({ type: 'retime', actor, tourId: v.tour.id, slot: val });
+    } else { sp.slot = val; renderSimple(document.getElementById('phone')); }
+    return;
+  }
+  if (act === 'start') {
+    if (!v.tour) return;
+    const op = { type: 'start', actor: v.tour.guideId, tourId: v.tour.id, time: t, startFrom: 'start' };
+    const g = sp.guests.trim();
+    if (g !== '') { const n = Number(g); if (!Number.isInteger(n) || n < 0 || n > CONFIG.maxGuests) { toast(`Guests must be a whole number from 0 to ${CONFIG.maxGuests}.`); return; } op.pub = n; }
+    sp.guests = '';
+    dispatch(op);
+    toast(`Started at ${fmtTime(t)} with ${guideName(v.tour.guideId)}.`);
+  }
+});

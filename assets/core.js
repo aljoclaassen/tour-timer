@@ -208,6 +208,23 @@ function applyOp(s, op, syncedAt) {
       s.orders[op.date] = [...op.order];
       log("Set today's order", op.order.map(guideName).join(', '));
       return;
+    case 'assign': {
+      const t = find(op.tourId);
+      if (!t || t.status !== 'gathering') { log('Not applied', 'Tour had already left'); return; }
+      if (t.guideId === op.to) return;
+      const from = guideName(t.guideId); t.guideId = op.to;
+      log('Changed guide', `${tourLabel(t)} from ${from} to ${guideName(op.to)}`);
+      return;
+    }
+    case 'retime': {
+      const t = find(op.tourId);
+      if (!t || t.status !== 'gathering' || !t.slot) { log('Not applied', 'Tour had already left'); return; }
+      if (t.slot === op.slot) return;
+      if (s.tours.some(x => x !== t && x.date === t.date && x.slot === op.slot)) { log('Not applied', `The ${op.slot} tour was already taken`); return; }
+      const old = t.slot; t.slot = op.slot; t.plannedAt = at(t.date, op.slot);
+      log('Changed tour time', `${old} → ${op.slot}`);
+      return;
+    }
     case 'pattern': {
       const list = s.patterns[op.date] = s.patterns[op.date] || [];
       if (list.length && list[list.length - 1].pattern === op.pattern) return; // already the pattern in use
@@ -234,13 +251,27 @@ function patternTimes(pattern) {
   return out;
 }
 function dayTimes(s, date) {
-  const base = sortTimes(s.settings.tourTimes), list = s.patterns[date];
-  if (!list || !list.length) return base;
-  const segs = [{ from: '00:00', times: base }].concat(list.map(p => ({ from: fmtTime(p.ts), times: patternTimes(p.pattern) })));
-  const out = new Set();
-  segs.forEach((g, i) => { const to = i + 1 < segs.length ? segs[i + 1].from : '24:00'; g.times.filter(t => t >= g.from && t < to).forEach(t => out.add(t)); });
+  const base = sortTimes(s.settings.tourTimes), list = s.patterns[date], out = new Set();
+  if (!list || !list.length) base.forEach(t => out.add(t));
+  else {
+    const segs = [{ from: '00:00', times: base }].concat(list.map(p => ({ from: fmtTime(p.ts), times: patternTimes(p.pattern) })));
+    segs.forEach((g, i) => { const to = i + 1 < segs.length ? segs[i + 1].from : '24:00'; g.times.filter(t => t >= g.from && t < to).forEach(t => out.add(t)); });
+  }
+  // A time a guide set by hand (custom or busy) is a tour time too.
+  s.tours.filter(x => x.date === date && x.slot).forEach(x => out.add(x.slot));
   return sortTimes([...out]);
 }
+
+// ---------- simple phone ----------
+// What the simple phone shows: the tour being got ready (with its time and guide), or else the next tour time with nobody on it yet.
+function simpleView(s, date, t) {
+  const join = s.settings.joinWindowMin * MIN;
+  const tour = s.tours.filter(x => x.date === date && x.status === 'gathering' && x.slot).sort((a, b) => a.slot < b.slot ? -1 : 1)[0] || null;
+  if (tour) return { tour, slot: tour.slot, guideId: tour.guideId };
+  const slot = dayTimes(s, date).find(sl => !slotTour(s, date, sl) && at(date, sl) + join > t) || null;
+  return { tour: null, slot, guideId: null };
+}
+function currentPattern(s, date) { const l = s.patterns[date]; return l && l.length ? l[l.length - 1].pattern : null; }
 
 // A tour started with details to follow stays out of the report until a guide completes it.
 function completeDetails(t, op, log) {
