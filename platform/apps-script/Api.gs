@@ -238,7 +238,7 @@ function adminPromoSave(it, store, today) {
   if (from && until && from > until) return fail('The "until" date must be on or after the "from" date.');
   if (!Number.isInteger(order) || order < 1 || order > 99) return fail('Order must be a whole number from 1 to 99.');
   if (it.row != null && !store.mediaAdmin().items.some(x => x.row === it.row)) return fail('That item no longer exists. Refresh the page.');
-  const item = { row: it.row || 0, message, show: it.show !== false && it.show !== 'No', from, until, order, img: it.img };
+  const item = { row: it.row || 0, message, show: it.show !== false && it.show !== 'No', from, until, order, img: it.img, replace: it.replace === true };
   store.withLock(() => { store.promoSave(item); mediaLog(store, today, `${it.row ? 'Changed' : 'Added'} TV ${hasImage ? 'slide' : 'message'}: ${message.slice(0, 60) || '(picture only)'}`); });
   return Object.assign({ ok: true }, store.mediaAdmin());
 }

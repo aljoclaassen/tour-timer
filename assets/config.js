@@ -17,6 +17,7 @@ Object.assign(CONFIG, {
     half: 'Tours leave every half hour',
     busy: 'Tours are moving quickly. Ask a guide when the next tour is, and keep an eye on the timer',
     varying: 'Tour times may change at short notice today. Keep an eye on the timer and ask a guide',   // shown when a tour is set outside the pattern
+    always: 'Please stay on the paths and follow your guide',   // always shown right after the tour line; set to '' to leave it out
   },
   tickerSec: 8,               // each ticker message shows this long
   tickerMessages: ['Please stay on the paths and follow your guide'],   // used only until the Promo tab loads

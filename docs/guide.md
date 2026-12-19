@@ -207,15 +207,17 @@ Each answer follows the six parts from the SOP.
 ### What shows in the strip at the bottom of the TV?
 **Question.** What is the black strip, and what puts words in it?
 
-**One-line answer.** It shows the banner for the day's tour pattern (for example "Tours leave every half hour"); a message from the admin page takes over while one is showing.
+**One-line answer.** It takes turns, 8 seconds each: first the tour line (the pattern, "busy", or "times may change" after a custom time), then "Please stay on the paths and follow your guide", then your own messages in order.
 
-**Everyday picture.** The shop's door sign says "Open 9 to 5" all day, until you hang a "Back in 10 minutes" card over it. Take the card down and the normal sign is back.
+**Everyday picture.** A rotating sign at a petrol station: opening hours, then the safety notice, then today's special, round and round.
 
-**Term.** A *banner* is the normal wording for the pattern; a *message* is the temporary card.
+**Terms.** The *tour line* is the wording that matches the phone's choice. The *always line* is the paths message, set in `config.js`. A *message* is one you add on the admin page, TV media tab.
 
-**Why this and not the alternative.** Rotating the banner with every message would make the timing words come and go. Letting a message take over is simpler to understand: if there is a message you see it, otherwise the timing.
+**Your choice per message.** "Take turns after the tour line" adds it to the round. "Show instead of the tour line" stands in for the tour line while it shows (for example "Closing early today"); the paths line still follows. A row in square brackets, such as [PROMO_MESSAGE], never shows.
 
-**What would change the answer.** If you want the timing always visible, the strip could show both side by side.
+**Why this and not the alternative.** Before, any message pushed the tour line off the screen. Taking turns keeps the timing and safety words in front of guests while still showing promotions.
+
+**What would change the answer.** Many messages would make the round long, so the tour line comes back less often; keep the list short, or shorten `tickerSec`.
 
 ### Is a slide's caption the same as the message in the bottom strip?
 **One-line answer.** No. A caption belongs to its picture and shows only on that picture, in the media panel. The bottom strip shows the tour banner, or a message that has no picture.

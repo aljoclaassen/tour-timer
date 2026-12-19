@@ -70,7 +70,8 @@ function tvGuideBadge(s, date, slot, t, force) {
 // The wording comes from config.js (tvBanners), so it can be changed without touching the code.
 const TV_BANNERS = Object.assign({ hourly: 'Tours leave every hour, on the half hour', half: 'Tours leave every half hour',
   busy: 'Tours are moving quickly. Ask a guide when the next tour is, and keep an eye on the timer',
-  varying: 'Tour times may change at short notice today. Keep an eye on the timer and ask a guide' }, CONFIG.tvBanners || {});
+  varying: 'Tour times may change at short notice today. Keep an eye on the timer and ask a guide',
+  always: 'Please stay on the paths and follow your guide' }, CONFIG.tvBanners || {});
 // Times are "varying" from the moment a tour is set at a time the pattern does not have, until an hour after it left (or was due).
 // After that the strip goes back to the pattern's wording, as the tours do.
 function tvTimesVary(s, date, st, t) {
@@ -125,7 +126,11 @@ function renderTicker(st) {
   // The day's message takes over the strip while there is one; otherwise it shows the banner for the pattern chosen on the phone.
   const pat = currentPattern(server, st.date);
   const banner = pat === 'busy' ? TV_BANNERS.busy : pat && tvTimesVary(server, st.date, st, now()) ? TV_BANNERS.varying : TV_BANNERS[pat] || `Daily tours: ${st.slots.join(' · ')}`;
-  const msgs = tvPromo.length ? tvPromo : [banner];
+  // The strip takes turns: the tour line (or a message set to replace it), then the always line, then the other messages.
+  const list = tvPromo.map(m => typeof m === 'string' ? { text: m, replace: false } : m).filter(m => m && m.text);
+  const always = TV_BANNERS.always, replacing = list.filter(m => m.replace).map(m => m.text);
+  const rest = list.filter(m => !m.replace && m.text !== always).map(m => m.text);
+  const msgs = [...(replacing.length ? replacing : [banner]), ...(always ? [always] : []), ...rest];
   const i = rotation(msgs.length, CONFIG.tickerSec), text = msgs[i];
   if (i === tvLast.tick && text === tvLast.ticker) return;
   tvLast.tick = i; tvLast.ticker = text;
@@ -760,9 +765,9 @@ function mediaHtml() {
         ${g.img ? `<button class="btn small" data-act="photodel" data-id="${esc(g.id)}">Remove</button>` : ''}</div>`).join('') || '<p class="muted">No guides yet. Add them in the Guides tab of the Sheet.</p>'}
     </div>
     <div class="card stack"><h3>TV messages and slides</h3>
-      <p class="hint">A message with no picture goes in the strip at the bottom of the TV and takes over from the tour banner while it is showing. A picture goes in the media panel, with the message as its caption.</p>
+      <p class="hint">A message with no picture goes in the strip at the bottom of the TV. The strip takes turns: the tour line, then "${esc(TV_BANNERS.always)}", then your messages in order. A message set to "Show instead of the tour line" stands in for it while it is showing. A picture goes in the media panel, with the message as its caption.</p>
       ${m.items.length ? m.items.map(it => `<div class="ad-row">${it.img ? `<img class="ad-thumb" src="${it.img}" alt="">` : '<span class="ad-thumb ad-text" aria-hidden="true">Aa</span>'}
-        <span class="ad-grow">${esc(it.message) || '<em>Picture only</em>'}<br><span class="muted small">${it.img ? 'Slide' : 'Message'} · ${it.show ? 'Showing' : 'Hidden'}${it.from || it.until ? ` · ${esc(it.from || 'any day')} to ${esc(it.until || 'any day')}` : ''} · order ${it.order}</span></span>
+        <span class="ad-grow">${esc(it.message) || '<em>Picture only</em>'}<br><span class="muted small">${it.img ? 'Slide' : it.replace ? 'Message, instead of the tour line' : 'Message, takes turns'} · ${it.show ? 'Showing' : 'Hidden'}${it.from || it.until ? ` · ${esc(it.from || 'any day')} to ${esc(it.until || 'any day')}` : ''} · order ${it.order}</span></span>
         <button class="btn small" data-act="mediaedit" data-row="${it.row}">Change</button><button class="btn small" data-act="mediadel" data-row="${it.row}">Delete</button></div>`).join('') : '<p class="muted">Nothing added yet.</p>'}
       ${d ? `<form class="stack" data-form="mediaitem" novalidate>
         <h4>${d.row ? 'Change this item' : 'Add a message or slide'}</h4>
@@ -775,6 +780,8 @@ function mediaHtml() {
           <div class="field"><label for="m-from">Show from (optional)</label><input id="m-from" name="from" type="date" value="${esc(d.from)}"></div>
           <div class="field"><label for="m-until">Show until (optional)</label><input id="m-until" name="until" type="date" min="${today}" value="${esc(d.until)}"></div>
           <div class="field"><label for="m-order">Order (1 shows first)</label><input id="m-order" name="order" type="number" min="1" max="99" inputmode="numeric" value="${esc(String(d.order))}"></div>
+          <div class="field"><label for="m-strip">In the strip (messages without a picture)</label><select id="m-strip" name="strip">
+            <option value="rotate"${d.replace ? '' : ' selected'}>Take turns after the tour line</option><option value="replace"${d.replace ? ' selected' : ''}>Show instead of the tour line</option></select></div>
           <div class="field"><label for="m-show">Showing</label><select id="m-show" name="show"><option value="Yes"${d.show ? ' selected' : ''}>Yes</option><option value="No"${d.show ? '' : ' selected'}>Hidden</option></select></div>
         </div>
         <p class="err" role="alert">${esc(ui.mediaError)}</p>
@@ -948,7 +955,7 @@ document.addEventListener('submit', e => {
   if (kind === 'mediaitem') {
     const d = ui.mediaDraft, msg = (v.message || '').trim();
     if (!msg && !d.img && !d.existing) { ui.mediaError = 'Type a message, or add a picture.'; return renderAdmin(); }
-    const item = { row: d.row || undefined, message: msg, show: v.show !== 'No', from: v.from || '', until: v.until || '', order: v.order === '' ? '' : Number(v.order) };
+    const item = { row: d.row || undefined, message: msg, show: v.show !== 'No', from: v.from || '', until: v.until || '', order: v.order === '' ? '' : Number(v.order), replace: v.strip === 'replace' };
     if (d.img !== undefined) item.img = d.img;
     return mediaCall({ op: 'promoSave', item }, 'Saved. The TV picks it up within a minute.');
   }
@@ -1151,7 +1158,7 @@ document.addEventListener('click', e => {
   else if (act === 'mediaload') mediaLoad();
   else if (act === 'mediaadd') { ui.mediaDraft = mediaBlank(); ui.mediaNotice = ''; ui.mediaError = ''; renderAdmin(); }
   else if (act === 'mediaedit') { const it = ui.media.items.find(x => x.row === Number(b.dataset.row)); if (!it) return;
-    ui.mediaDraft = { row: it.row, message: it.message, show: it.show, from: it.from, until: it.until, order: it.order, img: undefined, preview: '', existing: it.img }; ui.mediaNotice = ''; ui.mediaError = ''; renderAdmin(); }
+    ui.mediaDraft = { row: it.row, message: it.message, show: it.show, from: it.from, until: it.until, order: it.order, replace: it.replace, img: undefined, preview: '', existing: it.img }; ui.mediaNotice = ''; ui.mediaError = ''; renderAdmin(); }
   else if (act === 'mediacancel') { ui.mediaDraft = null; ui.mediaError = ''; renderAdmin(); }
   else if (act === 'mediaclearimg') { ui.mediaDraft.img = ''; ui.mediaDraft.preview = ''; ui.mediaDraft.existing = ''; renderAdmin(); }
   else if (act === 'mediadel') { if (confirm('Delete this item from the TV? This cannot be undone.')) mediaCall({ op: 'promoDelete', row: Number(b.dataset.row) }, 'Deleted.'); }

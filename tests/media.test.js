@@ -24,12 +24,12 @@ const store = {
   opsForDays: (from, to) => ops.filter(o => o.day >= from && o.day <= to), opsSince: (day, since) => ops.filter(o => o.day === day && o.seq > since),
   uidsSince: () => ({}), withLock: fn => fn(), append: list => list.forEach(o => ops.push(Object.assign({}, o, { seq: seq++ }))),
   newToken: () => 'tok' + Math.random().toString(36).slice(2), tokenPut: t => tokens.add(t), tokenOk: t => tokens.has(t),
-  promo: day => items.filter(x => x.show && x.message && !x.img && (!x.from || x.from <= day) && (!x.until || x.until >= day)).sort((a, b) => a.order - b.order).map(x => x.message),
+  promo: day => items.filter(x => x.show && x.message && !x.img && (!x.from || x.from <= day) && (!x.until || x.until >= day)).sort((a, b) => a.order - b.order).map(x => ({ text: x.message, replace: !!x.replace })),
   mediaVersion: () => String(version),
   media: day => { mediaCalls++; return { slides: items.filter(x => x.show && x.img).map(x => ({ id: x.row, caption: x.message, img: x.img })), photos: Object.assign({}, photos) }; },
   mediaAdmin: () => ({ items: items.map(x => Object.assign({}, x)), guides: guideList.map(g => ({ id: g.id, name: g.name, active: true, img: photos[g.id] || '' })) }),
   promoSave(it) { const row = it.row || nextRow++; const old = items.find(x => x.row === row);
-    const rec = { row, message: it.message, show: it.show, from: it.from, until: it.until, order: it.order, img: it.img !== undefined ? it.img : (old ? old.img : '') };
+    const rec = { row, message: it.message, show: it.show, from: it.from, until: it.until, order: it.order, replace: !!it.replace, img: it.img !== undefined ? it.img : (old ? old.img : '') };
     if (old) Object.assign(old, rec); else items.push(rec); version++; },
   promoDelete(row) { items = items.filter(x => x.row !== row); version++; },
   photoSave(id, img) { if (img) photos[id] = img; else delete photos[id]; version++; },
@@ -51,6 +51,10 @@ const server = http.createServer((req, res) => {
 });
 
 let passed = 0;
+// The strip takes turns every 8 seconds: step the page's clock through a full round and list what it showed, in order, without repeats.
+const strip = async p => { const seen = []; for (let i = 0; i < 8; i++) { const t = (await p.textContent('#tv-ticker')).trim(); if (seen[seen.length - 1] !== t) seen.push(t); await p.clock.runFor(8000); } return seen; };
+const ALWAYS = 'Please stay on the paths and follow your guide';
+const after = (list, a, b) => list.some((x, i) => x === a && list[(i + 1) % list.length] === b);
 const test = async (name, fn) => { try { await fn(); passed++; console.log('PASS', name); } catch (e) { console.log('FAIL', name, '\n  ', e.message); process.exitCode = 1; } };
 
 async function main() {
@@ -63,7 +67,7 @@ async function main() {
   await test('a message is saved, appears in the TV strip, and the media stamp changes', async () => {
     const token = adminTok(), v0 = api({ action: 'tv' }).mediaV;
     const r = api({ action: 'admin', token, op: 'promoSave', item: { message: 'Visit the BOA Cafe', show: true, from: '', until: '', order: 1 } });
-    assert.ok(r.ok, r.error); assert.deepStrictEqual(api({ action: 'tv' }).promo, ['Visit the BOA Cafe']); assert.notStrictEqual(api({ action: 'tv' }).mediaV, v0); });
+    assert.ok(r.ok, r.error); assert.deepStrictEqual(JSON.parse(JSON.stringify(api({ action: 'tv' }).promo)), [{ text: 'Visit the BOA Cafe', replace: false }]); assert.notStrictEqual(api({ action: 'tv' }).mediaV, v0); });
   await test('bad input is refused with a plain reason', async () => {
     const token = adminTok(), save = item => api({ action: 'admin', token, op: 'promoSave', item });
     assert.ok(/message/i.test(save({ message: '', show: true }).error));
@@ -133,16 +137,16 @@ async function main() {
   reset(); addOps('half');
   await test('TV: with nothing added the strip shows the pattern banner, there is no guide circle 10 minutes before, and the slide panel is blank', async () => {
     const { context, p } = await tvOpen('09:50');
-    assert.strictEqual((await p.textContent('#tv-ticker')).trim(), 'Tours leave every half hour');
     assert.strictEqual(await p.locator('.tv-guide').count(), 0);
     assert.strictEqual(await p.locator('.tv-empty').count(), 1);
+    const seen = await strip(p); assert.ok(after(seen, 'Tours leave every half hour', ALWAYS), seen.join(' | '));
     await context.close(); });
   await test('TV: 4 minutes before, the guide shows as a coloured initial circle', async () => {
     const { context, p } = await tvOpen('09:56');
     assert.strictEqual(await p.locator('.tv-guide .tv-initial').textContent(), 'T');
     assert.ok((await p.textContent('.tv-guide')).includes('Thandi'));
     await context.close(); });
-  await test('TV: with a photo added, the circle becomes the photo; slides and messages show; the message takes over the strip', async () => {
+  await test('TV: with a photo added, the circle becomes the photo; slides and messages show; the message takes its turn after the paths line', async () => {
     const token = adminTok();
     api({ action: 'admin', token, op: 'photoSave', guideId: 'g1', img: JPEG });
     api({ action: 'admin', token, op: 'promoSave', item: { message: 'Meet our cheetahs', show: true, order: 1, img: JPEG } });
@@ -159,14 +163,15 @@ async function main() {
     assert.strictEqual(await p.locator('.tv-guide img.tv-circle').count(), 1);
     assert.strictEqual(await p.locator('.tv-slide.tv-pic').count(), 1);
     assert.ok((await p.textContent('.tv-caption')).includes('Meet our cheetahs'));
-    assert.strictEqual((await p.textContent('#tv-ticker')).trim(), 'Try the BOA Cafe today');
+    const seen = await strip(p);
+    assert.ok(after(seen, 'Tours leave every half hour', ALWAYS) && after(seen, ALWAYS, 'Try the BOA Cafe today'), seen.join(' | '));
     await p.screenshot({ path: path.join(__dirname, 'tv-media-guide.png') });
     await context.close(); });
   await test('TV: hiding the message brings the banner back, and pictures are fetched only when the stamp changes', async () => {
     const token = adminTok();
     api({ action: 'admin', token, op: 'promoSave', item: { row: 3, message: 'Try the BOA Cafe today', show: false, order: 2 } });
     const { context, p } = await tvOpen('09:56');
-    assert.strictEqual((await p.textContent('#tv-ticker')).trim(), 'Tours leave every half hour');
+    { const seen = await strip(p); assert.ok(!seen.includes('Try the BOA Cafe today') && seen.includes('Tours leave every half hour'), seen.join(' | ')); }
     const before = mediaCalls;
     await p.evaluate(() => syncTv()); await p.evaluate(() => syncTv()); await p.waitForTimeout(300);
     assert.strictEqual(mediaCalls, before, 'pictures were fetched again with no change');
@@ -174,7 +179,7 @@ async function main() {
   reset(); addOps('busy');
   await test('TV: Custom / busy shows the "moving quickly" banner', async () => {
     const { context, p } = await tvOpen('09:50');
-    assert.strictEqual((await p.textContent('#tv-ticker')).trim(), 'Tours are moving quickly. Ask a guide when the next tour is, and keep an eye on the timer');
+    const seen = await strip(p); assert.ok(after(seen, 'Tours are moving quickly. Ask a guide when the next tour is, and keep an eye on the timer', ALWAYS), seen.join(' | '));
     await context.close(); });
   reset(); addOps('half');
   await test('TV: the old placeholder text is gone from the live TV', async () => {
@@ -192,7 +197,7 @@ async function main() {
     assert.ok(await p.evaluate(() => document.getElementById('tv').hasAttribute('data-nomedia')));
     assert.ok(!(await p.isVisible('#tv-media')), 'media panel visible');
     assert.strictEqual(await p.locator('.tv-guide').count(), 0);
-    assert.strictEqual((await p.textContent('#tv-ticker')).trim(), 'Tours leave every half hour');
+    { const seen = await strip(p); assert.ok(seen.includes('Tours leave every half hour'), seen.join(' | ')); }
     { const { context: c4, p: p4 } = await tvOpen('09:20'); await p4.screenshot({ path: path.join(__dirname, 'tv-media-off.png') }); await c4.close(); }
     await context.close(); });
   await test('switches off, but tv.html?media=1 shows both on that one screen for testing', async () => {
@@ -208,6 +213,21 @@ async function main() {
     assert.ok(ops.some(o => /TV media panel on/.test(o.detail || '')));
     await context.close(); });
 
+  reset(); addOps('half');
+  await test('a message set to "Show instead of the tour line" stands in for it, and the paths line still follows', async () => {
+    const token = adminTok();
+    api({ action: 'admin', token, op: 'promoSave', item: { message: 'Closing early today at 15:00', show: true, order: 1, replace: true } });
+    const { context, p } = await tvOpen('09:20');
+    const seen = await strip(p);
+    assert.ok(!seen.includes('Tours leave every half hour') && after(seen, 'Closing early today at 15:00', ALWAYS), seen.join(' | '));
+    await context.close(); });
+  await test('admin: the strip choice is saved and shown in the list', async () => {
+    const { context, p } = await adminOpen();
+    await p.click('button:has-text("Add a message or slide")'); await p.fill('#m-msg', 'Feeding time 14:00');
+    await p.selectOption('#m-strip', 'replace'); await p.click('form[data-form="mediaitem"] button.primary');
+    await p.waitForSelector('text=instead of the tour line');
+    assert.ok(items.find(x => x.message === 'Feeding time 14:00').replace === true);
+    await context.close(); });
   await browser.close(); server.close();
   console.log(`\n${passed} passed`);
 }

@@ -5,7 +5,7 @@ const TABS = {
   ops: { name: 'Ops', head: ['Seq', 'Received', 'Day', 'Uid', 'Type', 'Actor', 'Change'] },
   guides: { name: 'Guides', head: ['Id', 'Name', 'Code', 'Active', 'Photo'] },
   settings: { name: 'Settings', head: ['Setting', 'Value', 'What it does'] },
-  promo: { name: 'Promo', head: ['Message', 'Show', 'From', 'Until', 'Order', 'Image'] },
+  promo: { name: 'Promo', head: ['Message', 'Show', 'From', 'Until', 'Order', 'Image', 'Strip'] },
   tours: { name: 'Tours', head: CSV_HEAD_LABELS() },
   log: { name: 'Change log', head: ['Date', 'Logged', 'Synced', 'Who', 'Action', 'Detail'] },
 };
@@ -26,7 +26,7 @@ const SETTING_NOTES = {
   pagesUrl: 'Address of the pages on GitHub Pages, for example https://yourname.github.io/tour-timer',
 };
 const SAMPLE_GUIDES = [['g1', 'Thandi', '2481', 'Yes'], ['g2', 'Pieter', '3702', 'Yes'], ['g3', 'Lerato', '5196', 'Yes'], ['g4', 'Sam', '6043', 'Yes']];
-const SAMPLE_PROMO = [['Tours leave every hour on the half hour', 'Yes', '', '', 1], ['[PROMO_MESSAGE]', 'Yes', '', '', 2], ['Please stay on the paths and follow your guide', 'Yes', '', '', 3]];
+const SAMPLE_PROMO = [];
 const REPORT_FOLDER = 'Tour Timer reports';
 
 // ---------- web address ----------
@@ -129,15 +129,17 @@ function sheetStore() {
     promoRows() {
       const sh = tab('promo');
       if (!sh || sh.getLastRow() < 2) return [];
-      return sh.getRange(2, 1, sh.getLastRow() - 1, 6).getValues().map((r, i) => ({
+      return sh.getRange(2, 1, sh.getLastRow() - 1, 7).getValues().map((r, i) => ({
         row: i + 2, message: String(r[0]).trim(), show: String(r[1]).trim().toLowerCase() === 'yes',
-        from: r[2] ? asDay(r[2]) : '', until: r[3] ? asDay(r[3]) : '', order: Number(r[4]) || 99, img: String(r[5] || '') }));
+        from: r[2] ? asDay(r[2]) : '', until: r[3] ? asDay(r[3]) : '', order: Number(r[4]) || 99, img: String(r[5] || ''),
+        replace: String(r[6] || '').trim().toLowerCase() === 'replace' }));
     },
     // Messages for the TV's bottom strip: rows without a picture. A row still holding a [PLACEHOLDER] is never shown.
+    // replace: true means the message stands in for the tour banner; otherwise it takes its turn after it.
     promo(day) {
       return this.promoRows().filter(x => x.show && x.message && !x.img && !/^\[[^\]]*\]$/.test(x.message))
         .filter(x => (!x.from || x.from <= day) && (!x.until || x.until >= day))
-        .sort((a, b) => a.order - b.order).map(x => x.message.slice(0, 120));
+        .sort((a, b) => a.order - b.order).map(x => ({ text: x.message.slice(0, 120), replace: x.replace }));
     },
     mediaVersion() { return props.getProperty('mediaV') || '0'; },
     guidePhotos() {
@@ -164,6 +166,8 @@ function sheetStore() {
       sh.getRange(row, 3, 1, 2).setNumberFormat('@');
       sh.getRange(row, 1, 1, 5).setValues([[it.message, it.show ? 'Yes' : 'No', it.from, it.until, it.order]]);
       if (it.img !== undefined) sh.getRange(row, 6).setValue(it.img);
+      if (String(sh.getRange(1, 7).getValue()).trim() !== 'Strip') sh.getRange(1, 7).setValue('Strip').setFontWeight('bold');
+      sh.getRange(row, 7).setValue(it.replace ? 'Replace' : 'Rotate');
       props.setProperty('mediaV', String(Date.now()));
     },
     promoDelete(row) { tab('promo').deleteRow(row); props.setProperty('mediaV', String(Date.now())); },
@@ -247,7 +251,7 @@ function setupSheet() {
   guides.getRange('A:C').setNumberFormat('@');
   if (guides.getLastRow() < 2) guides.getRange(2, 1, SAMPLE_GUIDES.length, 4).setValues(SAMPLE_GUIDES);
   const promo = ss.getSheetByName(TABS.promo.name);
-  if (promo.getLastRow() < 2) promo.getRange(2, 1, SAMPLE_PROMO.length, 5).setValues(SAMPLE_PROMO);
+  if (promo.getLastRow() < 2 && SAMPLE_PROMO.length) promo.getRange(2, 1, SAMPLE_PROMO.length, 5).setValues(SAMPLE_PROMO);
   const settings = ss.getSheetByName(TABS.settings.name);
   settings.getRange('B:B').setNumberFormat('@');
   const have = settings.getDataRange().getValues().map(r => String(r[0]).trim());

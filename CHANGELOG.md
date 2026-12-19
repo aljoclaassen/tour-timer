@@ -2,6 +2,12 @@
 
 Newest first. Versions follow SemVer. Each entry records the live Apps Script deployment version.
 
+## Unreleased
+- The TV strip now takes turns instead of being taken over: the tour line (pattern, busy or "times may change"), then "Please stay on the paths and follow your guide" every time, then the admin messages in order. Each turn is 8 seconds (`tickerSec`).
+- Each strip message has a choice on the admin page: "Take turns after the tour line" (the default) or "Show instead of the tour line", which stands in for the tour line while it shows (the paths line still follows). Kept in the Promo tab, new column G "Strip" (Rotate or Replace), which adds itself on the first save.
+- The paths line is now in `config.js` (`tvBanners.always`); set it to '' to leave it out. New Sheets no longer get sample promo rows.
+- Tests: media 18. Service worker cache: tour-timer-v10.
+
 ## [1.3.0] - 2026-12-19
 Apps Script deployment: version 6 (19 December 2026, 13:21, `v1.3.0 switches, TV look on phone, varying times`), same deployment and web address. Pages: merge commit 1c6fc3d. Service worker cache: tour-timer-v9. Api.gs, Code.gs and Core.gs loaded into the editor from 1c6fc3d and checked identical before deploying.
 - Fixed: moving a pattern tour to another time (for example 10:30 to 10:45 on hourly) left the old 10:30 as a tour time, so the TV showed 10:30 with no guide while the phone showed 10:45. The old time is now dropped for that day; the pattern carries on as before (11:30, 12:30). Change in `core.js`/`Core.gs` (`retime`, `dayTimes`) and `Api.gs` (the TV answer carries `movedFrom`). Regression test added (`tests/patterns.test.js`, 19 checks).
