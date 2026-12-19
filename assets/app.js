@@ -35,7 +35,7 @@ let server = freshServer();
 let queue = [], online = true;
 let phoneGuide = null, lastActivity = Date.now();
 let phoneMode = location.hash === '#end' ? 'end' : 'start';
-const ui = { panel: null, panelError: '', signinError: '', adminError: '', adminTab: 'report', range: null, showCsv: false,
+const ui = { panel: null, panelError: '', signinError: '', adminError: '', adminTab: 'media', media: null, mediaDraft: null, mediaError: '', mediaNotice: '', range: null, showCsv: false,
   confirmClose: false, settingsDraft: null, settingsError: '', settingsNotice: '', logDate: null,
   more: {}, orderDraft: null, orderOpen: false, refocus: null, switchError: '', loading: false, setupError: '' };
 
@@ -46,6 +46,23 @@ const tvLast = { slide: -1, tick: -1, ticker: '' };
 // The TV look comes from config.js, and a TV link can override it: tv.html?theme=dark&bright=1
 const tvLook = { theme: (params.get('theme') || CONFIG.tvTheme) === 'dark' ? 'dark' : 'light', bright: params.has('bright') ? params.get('bright') === '1' : !!CONFIG.tvBright };
 let tvPromo = [];
+let tvSlides = [], tvPhotos = {}, tvMediaV = '';   // slide pictures and guide photos; fetched only when the server says they changed
+
+// A guide circle: the photo when there is one, otherwise a coloured circle with the first letter of the name.
+const CIRCLE_COLOURS = ['#2f6fb0', '#8a4fb5', '#b5651d', '#2a8a8a', '#a12828', '#4d7a2a'];
+function guideCircle(id) {
+  const name = guideName(id), photo = tvPhotos[id];
+  if (photo) return `<img class="tv-circle" src="${photo}" alt="${esc(name)}">`;
+  const n = [...String(id)].reduce((a, c) => a + c.charCodeAt(0), 0) % CIRCLE_COLOURS.length;
+  return `<span class="tv-circle tv-initial" style="background:${CIRCLE_COLOURS[n]}" aria-hidden="true">${esc(name.charAt(0).toUpperCase())}</span>`;
+}
+// The guide of the next tour, shown from CONFIG.guidePhotoMin minutes before it leaves (and while guests are called).
+function tvGuideBadge(s, date, slot, t, force) {
+  if (!slot || (!force && at(date, slot) - t > CONFIG.guidePhotoMin * MIN)) return '';
+  const a = slotTour(s, date, slot);
+  return a && a.guideId ? `<div class="tv-guide">${guideCircle(a.guideId)}<span class="t-l">${esc(guideName(a.guideId))}</span></div>` : '';
+}
+const TV_BANNERS = { hourly: 'Tours leave every hour, on the half hour', half: 'Tours leave every half hour', busy: 'Tours are leaving often today, please ask a guide' };
 function applyTvLook() {
   const tv = document.getElementById('tv');
   tv.dataset.tv = tvLook.theme;
@@ -75,18 +92,22 @@ function tvLayout(st, t) {
 }
 
 function renderTVMedia() {
-  const slides = CONFIG.mediaSlides, i = rotation(slides.length, CONFIG.slideSec);
-  if (i === tvLast.slide) return;
-  tvLast.slide = i;
+  const slides = tvSlides, i = rotation(slides.length, CONFIG.slideSec), key = `${tvMediaV}:${slides.length}:${i}`;
+  if (key === tvLast.slide) return;
+  tvLast.slide = key;
   const el = document.getElementById('tv-media');
   el.innerHTML = slides.length
-    ? `<div class="tv-slide tv-fade">${TV_PHOTO_ICON}<p class="t-s">${esc(slides[i])}</p>
-        <div class="tv-dots" aria-hidden="true">${slides.map((_, j) => `<span${j === i ? ' class="on"' : ''}></span>`).join('')}</div></div>`
-    : `<div class="tv-slide">${TV_PHOTO_ICON}<p class="t-s">No media added yet</p></div>`;
+    ? `<div class="tv-slide tv-pic tv-fade" style="background-image:url('${slides[i].img}')" role="img" aria-label="${esc(slides[i].caption || 'Picture')}">
+        ${slides[i].caption ? `<p class="tv-caption">${esc(slides[i].caption)}</p>` : ''}
+        ${slides.length > 1 ? `<div class="tv-dots" aria-hidden="true">${slides.map((_, j) => `<span${j === i ? ' class="on"' : ''}></span>`).join('')}</div>` : ''}</div>`
+    : `<div class="tv-slide tv-empty"></div>`;
 }
 
 function renderTicker(st) {
-  const msgs = [`Daily tours: ${st.slots.join(' · ')}`, ...(tvPromo.length ? tvPromo : CONFIG.tickerMessages)].filter(Boolean);
+  // The day's message takes over the strip while there is one; otherwise it shows the banner for the pattern chosen on the phone.
+  const pat = currentPattern(server, st.date);
+  const banner = TV_BANNERS[pat] || `Daily tours: ${st.slots.join(' · ')}`;
+  const msgs = tvPromo.length ? tvPromo : [banner];
   const i = rotation(msgs.length, CONFIG.tickerSec), text = msgs[i];
   if (i === tvLast.tick && text === tvLast.ticker) return;
   tvLast.tick = i; tvLast.ticker = text;
@@ -118,13 +139,13 @@ function renderTV() {
         <p class="t-l">${before ? `Tour starts in <span class="num tv-accent">${fmtCountdown(ms - t)}</span>` : 'Tour starting now'}</p>
         <p class="t-xl num">${st.called}</p>
         <p class="t-l">${guides(st.called) ? `With ${guides(st.called)}. ` : ''}Please make your way to the waiting area.</p></div>
-        <svg class="tv-arrow" viewBox="0 0 60 100" aria-hidden="true"><path d="M30 6 V82 M8 60 L30 90 L52 60" fill="none" stroke="currentColor" stroke-width="9" stroke-linecap="round" stroke-linejoin="round"/></svg></div>`;
+        <div class="tv-call-side">${tvGuideBadge(s, st.date, st.called, t, true)}<svg class="tv-arrow" viewBox="0 0 60 100" aria-hidden="true"><path d="M30 6 V82 M8 60 L30 90 L52 60" fill="none" stroke="currentColor" stroke-width="9" stroke-linecap="round" stroke-linejoin="round"/></svg></div></div>`;
   } else if (st.next) {
     const left = at(st.date, st.next) - t, win = CONFIG.approachMin * MIN;
     const meter = layout === 'approach' ? `<div class="tv-meter" aria-hidden="true"><span style="width:${Math.max(0, Math.min(100, (win - left) / win * 100))}%"></span></div>` : '';
     main = `<p class="t-s tv-eyebrow">Next tour</p><p class="t-xl num">${st.next}</p>
       ${guides(st.next) ? `<p class="t-l">With ${guides(st.next)}</p>` : ''}
-      <p class="t-l">Starts in <span class="num tv-accent">${fmtCountdown(left)}</span></p>${meter}`;
+      <p class="t-l">Starts in <span class="num tv-accent">${fmtCountdown(left)}</span></p>${meter}${tvGuideBadge(s, st.date, st.next, t, false)}`;
   } else {
     main = `<p class="t-s tv-eyebrow">No more tours today</p><p class="t-l">Thank you for visiting.</p>
       <p class="t-l">First tour tomorrow at <span class="tv-accent num">${st.slots[0] || ''}</span></p>`;
@@ -146,11 +167,24 @@ async function syncTv() {
     server = freshServer(r.settings);
     server.tours = r.tours || [];
     tvPromo = r.promo || [];
+    if (r.mediaV !== undefined && r.mediaV !== tvMediaV) await syncTvMedia(r.mediaV);
     server.patterns[dayKey(now())] = r.patterns || [];   // the day's tour pattern, so the TV shows the same times as the phone
     saved.set('tt:tv', { day: dayKey(now()), settings: r.settings, guides: CONFIG.guides, tours: server.tours, promo: tvPromo, patterns: r.patterns || [] });
+    renderTV();   // show the new answer now, not at the next one-second tick
   } catch (e) { /* no signal: keep showing the last answer */ }
 }
+// Pictures are heavy, so the TV fetches them only when the server's stamp has changed since the last time.
+async function syncTvMedia(v) {
+  try {
+    const m = await call({ action: 'media' });
+    if (!m || !m.ok) return;
+    tvSlides = m.slides || []; tvPhotos = m.photos || {}; tvMediaV = v;
+    saved.set('tt:tvm', { v, slides: tvSlides, photos: tvPhotos });
+  } catch (e) { /* keep the pictures already shown */ }
+}
 function loadTvCache() {
+  const m = saved.get('tt:tvm', null);
+  if (m) { tvSlides = m.slides || []; tvPhotos = m.photos || {}; tvMediaV = m.v || ''; }
   const c = saved.get('tt:tv', null);
   if (!c) return;
   server = freshServer(c.settings);
@@ -658,6 +692,97 @@ function settingsHtml() {
   </form>`;
 }
 
+// ---------- admin: TV media (messages, slides and guide photos) ----------
+// Pictures are shrunk here, in the browser, to a small JPEG that fits one Sheet cell, so nothing large is uploaded or stored.
+const IMG_MAX_CHARS = 47000;
+function shrinkImage(file, maxW, maxH, square) {
+  return new Promise((resolve, reject) => {
+    const url = URL.createObjectURL(file), img = new Image();
+    img.onload = () => {
+      URL.revokeObjectURL(url);
+      let w = maxW, h = maxH;
+      for (let step = 0; step < 12; step++) {
+        const c = document.createElement('canvas'); c.width = Math.round(w); c.height = Math.round(h);
+        const x = c.getContext('2d'), sc = square ? Math.max(c.width / img.width, c.height / img.height) : Math.min(c.width / img.width, c.height / img.height);
+        const dw = img.width * sc, dh = img.height * sc;
+        if (!square) { c.width = Math.round(dw); c.height = Math.round(dh); x.drawImage(img, 0, 0, c.width, c.height); }
+        else { x.fillStyle = '#fff'; x.fillRect(0, 0, c.width, c.height); x.drawImage(img, (c.width - dw) / 2, (c.height - dh) / 2, dw, dh); }
+        for (const q of [0.82, 0.7, 0.58, 0.46]) {
+          const out = c.toDataURL('image/jpeg', q);
+          if (out.length <= IMG_MAX_CHARS) return resolve(out);
+        }
+        w *= 0.82; h *= 0.82;
+      }
+      reject(new Error('That picture could not be made small enough.'));
+    };
+    img.onerror = () => { URL.revokeObjectURL(url); reject(new Error('That file is not a picture the browser can open. Choose a JPEG or PNG.')); };
+    img.src = url;
+  });
+}
+const mediaBlank = () => ({ row: 0, message: '', show: true, from: '', until: '', order: '', img: undefined, preview: '' });
+function mediaHtml() {
+  const m = ui.media;
+  if (!m) return `<div class="card"><p class="muted">${ui.mediaError ? esc(ui.mediaError) : 'Loading'}</p><button class="btn" data-act="mediaload">Load</button></div>`;
+  const d = ui.mediaDraft, today = dayKey(now());
+  const circle = g => g.img ? `<img class="ad-circle" src="${g.img}" alt="">` : `<span class="ad-circle ad-initial" aria-hidden="true">${esc(g.name.charAt(0).toUpperCase())}</span>`;
+  return `<div class="stack">
+    <div class="card stack"><h3>Guide photos</h3>
+      <p class="hint">Shown on the TV from ${CONFIG.guidePhotoMin} minutes before the guide's tour. A guide with no photo shows a coloured circle with their first letter. Each guide must know their photo will be public.</p>
+      ${m.guides.filter(g => g.active).map(g => `<div class="ad-row">${circle(g)}<span class="ad-grow"><strong>${esc(g.name)}</strong></span>
+        <label class="btn small" for="ph-${esc(g.id)}">${g.img ? 'Change photo' : 'Add photo'}</label><input class="ad-file" type="file" accept="image/*" id="ph-${esc(g.id)}" data-photo="${esc(g.id)}">
+        ${g.img ? `<button class="btn small" data-act="photodel" data-id="${esc(g.id)}">Remove</button>` : ''}</div>`).join('') || '<p class="muted">No guides yet. Add them in the Guides tab of the Sheet.</p>'}
+    </div>
+    <div class="card stack"><h3>TV messages and slides</h3>
+      <p class="hint">A message with no picture goes in the strip at the bottom of the TV and takes over from the tour banner while it is showing. A picture goes in the media panel, with the message as its caption.</p>
+      ${m.items.length ? m.items.map(it => `<div class="ad-row">${it.img ? `<img class="ad-thumb" src="${it.img}" alt="">` : '<span class="ad-thumb ad-text" aria-hidden="true">Aa</span>'}
+        <span class="ad-grow">${esc(it.message) || '<em>Picture only</em>'}<br><span class="muted small">${it.img ? 'Slide' : 'Message'} · ${it.show ? 'Showing' : 'Hidden'}${it.from || it.until ? ` · ${esc(it.from || 'any day')} to ${esc(it.until || 'any day')}` : ''} · order ${it.order}</span></span>
+        <button class="btn small" data-act="mediaedit" data-row="${it.row}">Change</button><button class="btn small" data-act="mediadel" data-row="${it.row}">Delete</button></div>`).join('') : '<p class="muted">Nothing added yet.</p>'}
+      ${d ? `<form class="stack" data-form="mediaitem" novalidate>
+        <h4>${d.row ? 'Change this item' : 'Add a message or slide'}</h4>
+        <div class="field"><label for="m-msg">Message or caption (up to 120 characters)</label><input id="m-msg" name="message" maxlength="120" value="${esc(d.message)}"></div>
+        <div class="field"><label for="m-img">Picture (optional)</label>
+          ${d.preview || d.existing ? `<img class="ad-preview" src="${d.preview || d.existing}" alt="Picture chosen">` : ''}
+          <input type="file" accept="image/*" id="m-img" data-slide>
+          ${d.row && (d.existing || d.preview) ? `<button type="button" class="btn small" data-act="mediaclearimg">Remove the picture</button>` : ''}</div>
+        <div class="grid2">
+          <div class="field"><label for="m-from">Show from (optional)</label><input id="m-from" name="from" type="date" value="${esc(d.from)}"></div>
+          <div class="field"><label for="m-until">Show until (optional)</label><input id="m-until" name="until" type="date" min="${today}" value="${esc(d.until)}"></div>
+          <div class="field"><label for="m-order">Order (1 shows first)</label><input id="m-order" name="order" type="number" min="1" max="99" inputmode="numeric" value="${esc(String(d.order))}"></div>
+          <div class="field"><label for="m-show">Showing</label><select id="m-show" name="show"><option value="Yes"${d.show ? ' selected' : ''}>Yes</option><option value="No"${d.show ? '' : ' selected'}>Hidden</option></select></div>
+        </div>
+        <p class="err" role="alert">${esc(ui.mediaError)}</p>
+        <div class="row-flex"><button class="btn primary"${ui.loading ? ' disabled' : ''}>${ui.loading ? 'Saving' : 'Save'}</button><button type="button" class="btn" data-act="mediacancel">Cancel</button></div></form>`
+      : `<div><button class="btn primary" data-act="mediaadd">Add a message or slide</button></div>${ui.mediaError ? `<p class="err" role="alert">${esc(ui.mediaError)}</p>` : ''}`}
+      ${ui.mediaNotice ? `<p class="notice">${esc(ui.mediaNotice)}</p>` : ''}
+    </div></div>`;
+}
+async function mediaLoad() {
+  try {
+    const r = await adminCall({ op: 'mediaList' });
+    if (!r.ok) { ui.mediaError = r.error; return renderAdmin(); }
+    ui.media = { items: r.items, guides: r.guides }; ui.mediaError = '';
+  } catch (e) { ui.mediaError = "Couldn't reach the server. Check the internet connection and try Load again."; }
+  renderAdmin();
+}
+// One call for every save, so each answer returns the fresh lists and the screen always matches the Sheet.
+async function mediaCall(payload, notice) {
+  ui.loading = true; ui.mediaError = ''; renderAdmin();
+  try {
+    const r = await adminCall(payload);
+    ui.loading = false;
+    if (!r.ok) { ui.mediaError = r.error; return renderAdmin(); }
+    ui.media = { items: r.items, guides: r.guides }; ui.mediaDraft = null; ui.mediaNotice = notice;
+  } catch (e) { ui.loading = false; ui.mediaError = "Couldn't reach the server. Nothing was saved: try again."; }
+  renderAdmin();
+}
+document.addEventListener('change', async e => {
+  const f = e.target; if (!f.files || !f.files[0]) return;
+  try {
+    if (f.dataset.photo) { const img = await shrinkImage(f.files[0], 240, 240, true); return mediaCall({ op: 'photoSave', guideId: f.dataset.photo, img }, 'Photo saved. The TV picks it up within a minute.'); }
+    if ('slide' in f.dataset) { const img = await shrinkImage(f.files[0], 960, 540, false); ui.mediaDraft.img = img; ui.mediaDraft.preview = img; ui.mediaDraft.message = (document.getElementById('m-msg') || {}).value || ''; ui.mediaError = ''; renderAdmin(); }
+  } catch (err) { ui.mediaError = err.message; renderAdmin(); }
+});
+
 function renderAdmin() {
   const el = document.getElementById('admin');
   if (notSetUp()) { el.innerHTML = `<div class="card"><p class="notice warn">This copy of the pages is not connected yet. Add the web app address in assets/config.js.</p></div>`; return; }
@@ -669,8 +794,8 @@ function renderAdmin() {
       <button class="btn primary"${ui.loading ? ' disabled' : ''}>${ui.loading ? 'Checking' : 'Open admin'}</button><p class="hint">The admin code is in the Settings tab of the Sheet.</p></form>`;
     return;
   }
-  const tabs = [['report', 'Report'], ['changes', 'Change log'], ['settings', 'Settings']];
-  const body = ui.adminTab === 'report' ? reportHtml() : ui.adminTab === 'changes' ? changesHtml() : settingsHtml();
+  const tabs = [['media', 'TV media'], ['report', 'Report'], ['changes', 'Change log'], ['settings', 'Settings']];
+  const body = ui.adminTab === 'media' ? mediaHtml() : ui.adminTab === 'report' ? reportHtml() : ui.adminTab === 'changes' ? changesHtml() : settingsHtml();
   el.innerHTML = `<div class="stack">
     <div class="row-flex" style="justify-content:space-between"><div class="tabs" role="tablist">${tabs.map(([k, l]) => `<button class="tab" role="tab" aria-selected="${ui.adminTab === k}" data-act="tab" data-tab="${k}">${l}</button>`).join('')}</div>
       <span class="row-flex"><button class="btn small" data-act="refresh"${ui.loading ? ' disabled' : ''}>${ui.loading ? 'Loading' : 'Refresh'}</button><button class="link" data-act="adminout">Sign out of admin</button></span></div>
@@ -704,7 +829,7 @@ async function adminLoad() {
     adminLoaded = true; ui.adminError = '';
   } catch (e) {
     ui.adminError = e.message === 'setup' ? 'This copy of the pages is not connected yet.' : "Couldn't reach the server. Check the internet connection and try Refresh.";
-  } finally { ui.loading = false; renderAdmin(); }
+  } finally { ui.loading = false; renderAdmin(); if (ui.adminTab === 'media' && !ui.media && !ui.mediaError) mediaLoad(); }
 }
 
 
@@ -792,6 +917,13 @@ document.addEventListener('submit', e => {
       setAdminToken(r.token); adminLoad();
     }).catch(() => { ui.loading = false; ui.adminError = "Couldn't reach the server. Check the internet connection and try again."; renderAdmin(); });
     return;
+  }
+  if (kind === 'mediaitem') {
+    const d = ui.mediaDraft, msg = (v.message || '').trim();
+    if (!msg && !d.img && !d.existing) { ui.mediaError = 'Type a message, or add a picture.'; return renderAdmin(); }
+    const item = { row: d.row || undefined, message: msg, show: v.show !== 'No', from: v.from || '', until: v.until || '', order: v.order === '' ? '' : Number(v.order) };
+    if (d.img !== undefined) item.img = d.img;
+    return mediaCall({ op: 'promoSave', item }, 'Saved. The TV picks it up within a minute.');
   }
   if (kind === 'switchmode') {
     if (!adminMatches((v.code || '').trim())) { ui.switchError = "That admin code isn't right."; renderPhone(); return; }
@@ -988,8 +1120,16 @@ document.addEventListener('click', e => {
     dispatch({ type: 'order', actor: phoneGuide, date, order });
   }
   else if (act === 'adminout') { setAdminToken(''); adminOps.clear(); adminLoaded = false; server = freshServer(); renderAdmin(); }
-  else if (act === 'refresh') adminLoad();
-  else if (act === 'tab') { ui.adminTab = b.dataset.tab; ui.settingsNotice = ''; renderAdmin(); }
+  else if (act === 'refresh') { ui.media = null; adminLoad(); }
+  else if (act === 'mediaload') mediaLoad();
+  else if (act === 'mediaadd') { ui.mediaDraft = mediaBlank(); ui.mediaNotice = ''; ui.mediaError = ''; renderAdmin(); }
+  else if (act === 'mediaedit') { const it = ui.media.items.find(x => x.row === Number(b.dataset.row)); if (!it) return;
+    ui.mediaDraft = { row: it.row, message: it.message, show: it.show, from: it.from, until: it.until, order: it.order, img: undefined, preview: '', existing: it.img }; ui.mediaNotice = ''; ui.mediaError = ''; renderAdmin(); }
+  else if (act === 'mediacancel') { ui.mediaDraft = null; ui.mediaError = ''; renderAdmin(); }
+  else if (act === 'mediaclearimg') { ui.mediaDraft.img = ''; ui.mediaDraft.preview = ''; ui.mediaDraft.existing = ''; renderAdmin(); }
+  else if (act === 'mediadel') { if (confirm('Delete this item from the TV? This cannot be undone.')) mediaCall({ op: 'promoDelete', row: Number(b.dataset.row) }, 'Deleted.'); }
+  else if (act === 'photodel') mediaCall({ op: 'photoSave', guideId: b.dataset.id, img: '' }, 'Photo removed. The TV shows the coloured circle again.');
+  else if (act === 'tab') { ui.adminTab = b.dataset.tab; ui.settingsNotice = ''; ui.mediaNotice = ''; renderAdmin(); if (ui.adminTab === 'media' && !ui.media) mediaLoad(); }
   else if (act === 'quick') {
     const today = dayKey(now()), q = b.dataset.q;
     ui.range = q === 'today' ? { from: today, to: today } : q === '7' ? { from: addDays(today, -6), to: today } : { from: today.slice(0, 8) + '01', to: today };

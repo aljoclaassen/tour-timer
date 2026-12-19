@@ -17,7 +17,7 @@ const store = {
   settings: () => ({ tourTimes: ['08:30', '09:30', '10:30', '11:30'], joinWindowMin: 15, autoSendTime: '17:00', reportEmail: '', adminCode: '123456', phoneKey: 'testkey1', salt: 'testsalt' }),
   guides: () => [['g1', 'Thandi', '2481'], ['g2', 'Pieter', '3702'], ['g3', 'Sam', '6043']].map(([id, name, code]) => ({ id, name, code, active: true })),
   opsForDays: (from, to) => ops.filter(o => o.day >= from && o.day <= to), opsSince: (day, since) => ops.filter(o => o.day === day && o.seq > since),
-  uidsSince: () => Object.fromEntries(ops.map(o => [o.uid, true])), withLock: fn => fn(), promo: () => [],
+  uidsSince: () => Object.fromEntries(ops.map(o => [o.uid, true])), withLock: fn => fn(), promo: () => [], mediaVersion: () => '1',
   append: list => list.forEach(o => ops.push(Object.assign({}, o, { seq: seq++ }))),
 };
 const state = () => T.buildState(ops, store.settings());

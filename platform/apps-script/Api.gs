@@ -24,6 +24,7 @@ function apiHandle(req, store) {
     if (!req || typeof req !== 'object') return fail('The request was empty.');
     loadGuides(store);
     if (req.action === 'tv') return apiTv(store);
+    if (req.action === 'media') return apiMedia(store);
     if (req.action === 'phone') return apiPhone(req, store);
     if (req.action === 'admin') return apiAdmin(req, store);
     if (req.action === 'ping') return { ok: true, app: 'Tour Timer', serverTime: store.now() };
@@ -57,7 +58,13 @@ function apiTv(store) {
   const tours = s.tours.filter(t => t.date === today).map(t => ({
     id: t.id, date: t.date, slot: t.slot, type: t.type, status: t.status, guideId: t.guideId, start: t.start, plannedAt: t.plannedAt,
     walkIns: t.walkIns, startFrom: t.startFrom, splitId: t.splitId, splitLabel: t.splitLabel, relatedSlot: t.relatedSlot }));
-  return { ok: true, serverTime: store.now(), settings: publicSettings(st), guides: CONFIG.guides, tours, promo: store.promo(today), patterns: s.patterns[today] || [] };
+  return { ok: true, serverTime: store.now(), settings: publicSettings(st), guides: CONFIG.guides, tours, promo: store.promo(today), patterns: s.patterns[today] || [], mediaV: `${today}-${store.mediaVersion()}` };
+}
+
+// The TV asks for pictures only when mediaV changes: slides for the media panel and a small photo for each guide who has one.
+function apiMedia(store) {
+  const m = store.media(todayKey(store));
+  return { ok: true, slides: m.slides, photos: m.photos };
 }
 
 // ---------- phones: send queued changes, get today's changes back ----------
@@ -167,6 +174,10 @@ function apiAdmin(req, store) {
     return { ok: true, serverTime: store.now(), today, ops, settings: { ...publicSettings(st), reportEmail: st.reportEmail }, guides: CONFIG.guides };
   }
   if (req.op === 'settings') return adminSettings(req.settings || {}, store, st, today);
+  if (req.op === 'mediaList') return Object.assign({ ok: true }, store.mediaAdmin());
+  if (req.op === 'promoSave') return adminPromoSave(req.item || {}, store, today);
+  if (req.op === 'promoDelete') return adminPromoDelete(req.row, store, today);
+  if (req.op === 'photoSave') return adminPhotoSave(req.guideId, req.img, store, today);
   if (req.op === 'closeDay') {
     const day = req.date || today;
     if (!RE.day.test(day) || day > today) return fail('Choose today or an earlier day.');
@@ -178,7 +189,7 @@ function apiAdmin(req, store) {
 function adminSettings(n, store, old, today) {
   const times = Array.isArray(n.tourTimes) ? [...new Set(n.tourTimes)].sort() : [];
   if (!times.length || times.length > 24 || !times.every(t => RE.hm.test(t))) return fail('Add at least one tour time, each as HH:MM.');
-  if (times.some(t => t > CONFIG.latestTour)) return `Tour times cannot be later than ${CONFIG.latestTour}.`;
+  if (times.some(t => t > CONFIG.latestTour)) return fail(`Tour times cannot be later than ${CONFIG.latestTour}.`);
   const join = Number(n.joinWindowMin);
   if (!Number.isInteger(join) || join < CONFIG.joinWindowLimits[0] || join > CONFIG.joinWindowLimits[1]) return fail(`Set the join window between ${CONFIG.joinWindowLimits[0]} and ${CONFIG.joinWindowLimits[1]} minutes.`);
   if (!RE.hm.test(n.autoSendTime || '')) return fail('Enter the automatic report time as HH:MM.');
@@ -196,6 +207,46 @@ function adminSettings(n, store, old, today) {
   });
   const st = store.settings();
   return { ok: true, changed: true, settings: { ...publicSettings(st), reportEmail: st.reportEmail } };
+}
+
+// ---------- admin: TV messages, slides and guide photos ----------
+// Pictures are small JPEGs made by the admin page and kept as text in one Sheet cell (a cell holds 50,000 characters).
+const MEDIA = { maxImageChars: 48000, maxMessage: 120 };
+function imageError(img) {
+  if (typeof img !== 'string' || !/^data:image\/jpeg;base64,[A-Za-z0-9+\/=]+$/.test(img)) return 'The picture could not be read. Choose a JPEG or PNG photo.';
+  if (img.length > MEDIA.maxImageChars) return 'That picture is too large. Choose a smaller one.';
+  return '';
+}
+function mediaLog(store, today, detail) {
+  store.append([{ uid: `med${store.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`, type: 'settings', ts: store.now(), actor: 'admin', day: today, detail }]);
+}
+function adminPromoSave(it, store, today) {
+  const message = String(it.message || '').trim(), from = String(it.from || ''), until = String(it.until || '');
+  const order = it.order === '' || it.order == null ? 50 : Number(it.order);
+  if (it.img !== undefined && it.img !== '') { const e = imageError(it.img); if (e) return fail(e); }
+  const hasImage = it.img ? true : it.img === undefined && !!it.row && store.mediaAdmin().items.some(x => x.row === it.row && x.img);
+  if (!message && !hasImage) return fail('Type a message, or add a picture.');
+  if (message.length > MEDIA.maxMessage) return fail(`Keep the message to ${MEDIA.maxMessage} characters or fewer, so it fits on the TV.`);
+  if ((from && !RE.day.test(from)) || (until && !RE.day.test(until))) return fail('Dates must look like 2026-12-24.');
+  if (from && until && from > until) return fail('The "until" date must be on or after the "from" date.');
+  if (!Number.isInteger(order) || order < 1 || order > 99) return fail('Order must be a whole number from 1 to 99.');
+  if (it.row != null && !store.mediaAdmin().items.some(x => x.row === it.row)) return fail('That item no longer exists. Refresh the page.');
+  const item = { row: it.row || 0, message, show: it.show !== false && it.show !== 'No', from, until, order, img: it.img };
+  store.withLock(() => { store.promoSave(item); mediaLog(store, today, `${it.row ? 'Changed' : 'Added'} TV ${hasImage ? 'slide' : 'message'}: ${message.slice(0, 60) || '(picture only)'}`); });
+  return Object.assign({ ok: true }, store.mediaAdmin());
+}
+function adminPromoDelete(row, store, today) {
+  const found = store.mediaAdmin().items.find(x => x.row === row);
+  if (!found) return fail('That item no longer exists. Refresh the page.');
+  store.withLock(() => { store.promoDelete(row); mediaLog(store, today, `Removed TV ${found.img ? 'slide' : 'message'}: ${found.message.slice(0, 60) || '(picture only)'}`); });
+  return Object.assign({ ok: true }, store.mediaAdmin());
+}
+function adminPhotoSave(guideId, img, store, today) {
+  const g = store.guides().find(x => x.id === guideId);
+  if (!g) return fail('That guide is not in the Guides tab.');
+  if (img !== '') { const e = imageError(img); if (e) return fail(e); }
+  store.withLock(() => { store.photoSave(guideId, img); mediaLog(store, today, `${img ? 'Added or changed' : 'Removed'} the photo for ${g.name}`); });
+  return Object.assign({ ok: true }, store.mediaAdmin());
 }
 
 // ---------- daily report ----------

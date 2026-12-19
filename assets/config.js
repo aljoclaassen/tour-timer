@@ -11,7 +11,7 @@ Object.assign(CONFIG, {
   tvBright: false,            // true for sun or glare on the screen: heavier type, bigger timer
   approachMin: 15,            // the TV enlarges the timer and shrinks the media this long before a tour
   slideSec: 8,                // each media slide shows this long
-  mediaSlides: ['[SLIDE_1]', '[SLIDE_2]', '[SLIDE_3]', '[SLIDE_4]'],   // placeholders until media is approved
+  guidePhotoMin: 5,           // the TV shows the next guide's photo or initial this long before a tour
   tickerSec: 8,               // each ticker message shows this long
   tickerMessages: ['Please stay on the paths and follow your guide'],   // used only until the Promo tab loads
   tvRefreshSec: 20,           // how often the TV asks for updates

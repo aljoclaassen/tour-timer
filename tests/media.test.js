@@ -1,0 +1,187 @@
+// Guide photos, TV messages and slides: the server rules (Api.gs) and the admin page and TV in a real browser (Chromium).
+// Needs Playwright:  NODE_PATH=/opt/npm-tools/node_modules node tests/media.test.js
+// Sample guides and a stand-in Sheet only. The admin code below exists only in this test.
+process.env.TZ = 'Africa/Johannesburg';
+const fs = require('fs'), path = require('path'), http = require('http'), vm = require('vm'), assert = require('assert');
+const { chromium } = require('playwright');
+const root = path.join(__dirname, '..');
+const FIXED = new Date('2026-12-18T09:50:00+02:00').getTime(), BOOT = Date.now();
+const code = fs.readFileSync(path.join(root, 'assets/core.js'), 'utf8') + '\n' + fs.readFileSync(path.join(root, 'platform/apps-script/Api.gs'), 'utf8')
+  + '\n;this.t = { CONFIG, apiHandle };';
+const ctx = vm.createContext({ console }); vm.runInContext(code, ctx); const T = ctx.t;
+const today = '2026-12-18';
+const JPEG = 'data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDAAEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEB/8AAEQgAAQABAwEiAAIRAQMRAf/EABQAAQAAAAAAAAAAAAAAAAAAAAr/xAAUEAEAAAAAAAAAAAAAAAAAAAAA/8QAFAEBAAAAAAAAAAAAAAAAAAAAAP/EABQRAQAAAAAAAAAAAAAAAAAAAAD/2gAMAwEAAhEDEQA/AL+AB//Z';
+
+// A stand-in for the Sheet: same methods as sheetStore() in Code.gs, kept in memory.
+let ops, seq, items, photos, version, mediaCalls, nextRow, tokens;
+const reset = () => { ops = []; seq = 1; items = []; photos = {}; version = 1; mediaCalls = 0; nextRow = 2; tokens = new Set(); };
+const guideList = [['g1', 'Thandi'], ['g2', 'Pieter'], ['g3', 'Sam']].map(([id, name]) => ({ id, name, code: '0000', active: true }));
+const store = {
+  now: () => FIXED + (Date.now() - BOOT),
+  settings: () => ({ tourTimes: ['08:30', '09:30', '10:30'], joinWindowMin: 15, autoSendTime: '17:00', reportEmail: 'tours@example.org', adminCode: '123456', phoneKey: 'testkey1', salt: 'testsalt' }),
+  guides: () => guideList,
+  opsForDays: (from, to) => ops.filter(o => o.day >= from && o.day <= to), opsSince: (day, since) => ops.filter(o => o.day === day && o.seq > since),
+  uidsSince: () => ({}), withLock: fn => fn(), append: list => list.forEach(o => ops.push(Object.assign({}, o, { seq: seq++ }))),
+  newToken: () => 'tok' + Math.random().toString(36).slice(2), tokenPut: t => tokens.add(t), tokenOk: t => tokens.has(t),
+  promo: day => items.filter(x => x.show && x.message && !x.img && (!x.from || x.from <= day) && (!x.until || x.until >= day)).sort((a, b) => a.order - b.order).map(x => x.message),
+  mediaVersion: () => String(version),
+  media: day => { mediaCalls++; return { slides: items.filter(x => x.show && x.img).map(x => ({ id: x.row, caption: x.message, img: x.img })), photos: Object.assign({}, photos) }; },
+  mediaAdmin: () => ({ items: items.map(x => Object.assign({}, x)), guides: guideList.map(g => ({ id: g.id, name: g.name, active: true, img: photos[g.id] || '' })) }),
+  promoSave(it) { const row = it.row || nextRow++; const old = items.find(x => x.row === row);
+    const rec = { row, message: it.message, show: it.show, from: it.from, until: it.until, order: it.order, img: it.img !== undefined ? it.img : (old ? old.img : '') };
+    if (old) Object.assign(old, rec); else items.push(rec); version++; },
+  promoDelete(row) { items = items.filter(x => x.row !== row); version++; },
+  photoSave(id, img) { if (img) photos[id] = img; else delete photos[id]; version++; },
+};
+const api = (req) => T.apiHandle(req, store);
+const adminTok = () => api({ action: 'admin', op: 'signin', code: '123456' }).token;
+const addOps = (pattern) => {
+  store.append([{ uid: 'p1', type: 'pattern', ts: store.now(), actor: 'admin', day: today, date: today, pattern },
+    { uid: 'c1', type: 'claim', ts: store.now(), actor: 'g1', day: today, tourId: 't1', date: today, slot: pattern === 'hourly' ? '10:30' : '10:00' }]);
+};
+
+const server = http.createServer((req, res) => {
+  if (req.method === 'POST') { let b = ''; req.on('data', d => b += d); req.on('end', () => { res.setHeader('content-type', 'application/json'); res.end(JSON.stringify(api(JSON.parse(b)))); }); return; }
+  let f = path.join(root, decodeURIComponent(req.url.split('?')[0]).replace(/^\/+/, '') || 'index.html');
+  if (!fs.existsSync(f) || fs.statSync(f).isDirectory()) { res.statusCode = 404; return res.end(); }
+  let body = fs.readFileSync(f);
+  if (f.endsWith('config.js')) body = Buffer.concat([body, Buffer.from("\nCONFIG.apiUrl = '/api';\n")]);
+  res.setHeader('content-type', { '.js': 'text/javascript', '.html': 'text/html', '.css': 'text/css', '.png': 'image/png' }[path.extname(f)] || 'text/plain'); res.end(body);
+});
+
+let passed = 0;
+const test = async (name, fn) => { try { await fn(); passed++; console.log('PASS', name); } catch (e) { console.log('FAIL', name, '\n  ', e.message); process.exitCode = 1; } };
+
+async function main() {
+  // ---- server rules ----
+  reset();
+  await test('admin calls without a signed-in token are refused', async () => {
+    assert.strictEqual(api({ action: 'admin', op: 'promoSave', item: { message: 'Hello' } }).ok, false);
+    assert.strictEqual(api({ action: 'admin', op: 'photoSave', guideId: 'g1', img: JPEG }).ok, false);
+    assert.deepStrictEqual(photos, {}); assert.strictEqual(items.length, 0); });
+  await test('a message is saved, appears in the TV strip, and the media stamp changes', async () => {
+    const token = adminTok(), v0 = api({ action: 'tv' }).mediaV;
+    const r = api({ action: 'admin', token, op: 'promoSave', item: { message: 'Visit the BOA Cafe', show: true, from: '', until: '', order: 1 } });
+    assert.ok(r.ok, r.error); assert.deepStrictEqual(api({ action: 'tv' }).promo, ['Visit the BOA Cafe']); assert.notStrictEqual(api({ action: 'tv' }).mediaV, v0); });
+  await test('bad input is refused with a plain reason', async () => {
+    const token = adminTok(), save = item => api({ action: 'admin', token, op: 'promoSave', item });
+    assert.ok(/message/i.test(save({ message: '', show: true }).error));
+    assert.ok(/120/.test(save({ message: 'x'.repeat(121), show: true }).error));
+    assert.ok(/order/i.test(save({ message: 'ok', order: 0 }).error));
+    assert.ok(/until/i.test(save({ message: 'ok', from: '2026-12-20', until: '2026-12-19', order: 5 }).error));
+    assert.ok(/picture/i.test(save({ message: 'ok', img: 'javascript:alert(1)', order: 5 }).error));
+    assert.ok(/too large/i.test(save({ message: 'ok', img: 'data:image/jpeg;base64,' + 'A'.repeat(49000), order: 5 }).error));
+    assert.ok(/no longer exists/.test(save({ message: 'ok', row: 999, order: 5 }).error));
+    assert.ok(/not in the Guides/.test(api({ action: 'admin', token, op: 'photoSave', guideId: 'nobody', img: JPEG }).error)); });
+  await test('a guide photo is saved, served to the TV, and removed again', async () => {
+    const token = adminTok();
+    assert.ok(api({ action: 'admin', token, op: 'photoSave', guideId: 'g1', img: JPEG }).ok);
+    assert.strictEqual(api({ action: 'media' }).photos.g1, JPEG);
+    assert.ok(api({ action: 'admin', token, op: 'photoSave', guideId: 'g1', img: '' }).ok);
+    assert.strictEqual(api({ action: 'media' }).photos.g1, undefined); });
+  await test('every change is written to the change log, and the TV answer carries no picture', async () => {
+    assert.ok(ops.some(o => /Added TV message/.test(o.detail)) && ops.some(o => /photo for Thandi/.test(o.detail)));
+    assert.ok(JSON.stringify(api({ action: 'tv' })).length < 3000); });
+
+  // ---- browser ----
+  await new Promise(r => server.listen(0, r));
+  const base = `http://localhost:${server.address().port}`;
+  const browser = await chromium.launch();
+  const png = path.join(root, 'assets/img/logo-black-text.png');
+  const newPage = async (w = 375, h = 800) => {
+    const context = await browser.newContext({ viewport: { width: w, height: h }, timezoneId: 'Africa/Johannesburg', serviceWorkers: 'block' });
+    const p = await context.newPage(); await p.clock.install({ time: FIXED }); return { context, p };
+  };
+  const adminOpen = async () => {
+    const { context, p } = await newPage();
+    await p.goto(`${base}/admin.html`); await p.fill('#ad-code', '123456'); await p.click('button:has-text("Open admin")');
+    await p.waitForSelector('text=Guide photos'); return { context, p };
+  };
+
+  reset();
+  await test('admin: add a photo for a guide; it is shrunk to a small JPEG and kept', async () => {
+    const { context, p } = await adminOpen();
+    await p.setInputFiles('#ph-g1', png);
+    await p.waitForSelector('img.ad-circle'); 
+    assert.ok(/^data:image\/jpeg;base64,/.test(photos.g1), 'a JPEG was stored');
+    assert.ok(photos.g1.length <= 48000, 'photo size ' + photos.g1.length);
+    assert.ok(await p.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth), 'sideways scrolling at 375 px');
+    await p.screenshot({ path: path.join(__dirname, 'admin-media-375.png'), fullPage: true });
+    await context.close(); });
+  await test('admin: add a message, add a slide with a picture, change one, delete one', async () => {
+    const { context, p } = await adminOpen();
+    await p.click('button:has-text("Add a message or slide")');
+    await p.fill('#m-msg', 'Try the BOA Cafe today'); await p.click('form[data-form="mediaitem"] button.primary');
+    await p.waitForSelector('text=Try the BOA Cafe today'); assert.strictEqual(items.length, 1); assert.ok(!items[0].img);
+    await p.click('button:has-text("Add a message or slide")');
+    await p.fill('#m-msg', 'Meet our cheetahs'); await p.setInputFiles('#m-img', png); await p.waitForSelector('img.ad-preview');
+    await p.click('form[data-form="mediaitem"] button.primary'); await p.waitForSelector('text=Meet our cheetahs');
+    assert.strictEqual(items.length, 2); assert.ok(/^data:image\/jpeg/.test(items[1].img) && items[1].img.length <= 48000);
+    await p.click('button[data-act="mediaedit"][data-row="2"]'); await p.fill('#m-msg', 'Try the BOA Cafe, open until 16:00');
+    await p.click('form[data-form="mediaitem"] button.primary'); await p.waitForSelector('text=open until 16:00');
+    assert.strictEqual(items[0].message, 'Try the BOA Cafe, open until 16:00');
+    p.once('dialog', d => d.accept()); await p.click('button[data-act="mediadel"][data-row="3"]');
+    await p.waitForFunction(() => !document.body.textContent.includes('Meet our cheetahs')); assert.strictEqual(items.length, 1);
+    await p.screenshot({ path: path.join(__dirname, 'admin-media-list-375.png'), fullPage: true });
+    await context.close(); });
+
+  const tvOpen = async (at, w = 1280, h = 720) => {
+    const { context, p } = await newPage(w, h);
+    await p.goto(`${base}/tv.html?at=${at}`); await p.waitForSelector('#tv-main .t-xl, #tv-main p'); await p.waitForTimeout(400); return { context, p };
+  };
+  reset(); addOps('half');
+  await test('TV: with nothing added the strip shows the pattern banner, there is no guide circle 10 minutes before, and the slide panel is blank', async () => {
+    const { context, p } = await tvOpen('09:50');
+    assert.strictEqual((await p.textContent('#tv-ticker')).trim(), 'Tours leave every half hour');
+    assert.strictEqual(await p.locator('.tv-guide').count(), 0);
+    assert.strictEqual(await p.locator('.tv-empty').count(), 1);
+    await context.close(); });
+  await test('TV: 4 minutes before, the guide shows as a coloured initial circle', async () => {
+    const { context, p } = await tvOpen('09:56');
+    assert.strictEqual(await p.locator('.tv-guide .tv-initial').textContent(), 'T');
+    assert.ok((await p.textContent('.tv-guide')).includes('Thandi'));
+    await context.close(); });
+  await test('TV: with a photo added, the circle becomes the photo; slides and messages show; the message takes over the strip', async () => {
+    const token = adminTok();
+    api({ action: 'admin', token, op: 'photoSave', guideId: 'g1', img: JPEG });
+    api({ action: 'admin', token, op: 'promoSave', item: { message: 'Meet our cheetahs', show: true, order: 1, img: JPEG } });
+    api({ action: 'admin', token, op: 'promoSave', item: { message: 'Try the BOA Cafe today', show: true, order: 2 } });
+    // Real-looking pictures drawn in the browser, so the screenshots show how the TV looks
+    const draw = async (w, h, a, b) => { const q = await browser.newPage(); const url = await q.evaluate(([w, h, a, b]) => { const c = document.createElement('canvas'); c.width = w; c.height = h; const x = c.getContext('2d');
+      const g = x.createLinearGradient(0, 0, w, h); g.addColorStop(0, a); g.addColorStop(1, b); x.fillStyle = g; x.fillRect(0, 0, w, h); x.fillStyle = 'rgba(255,255,255,.7)'; x.beginPath(); x.arc(w * .5, h * .45, h * .28, 0, 7); x.fill(); return c.toDataURL('image/jpeg', .6); }, [w, h, a, b]); await q.close(); return url; };
+    const slide = await draw(640, 360, '#2a8a8a', '#ecba47'), face = await draw(240, 240, '#8a4fb5', '#2f6fb0');
+    api({ action: 'admin', token, op: 'photoSave', guideId: 'g1', img: face });
+    api({ action: 'admin', token, op: 'promoSave', item: { row: 2, message: 'Meet our cheetahs', show: true, order: 1, img: slide } });
+    { const { context: c2, p: p2 } = await tvOpen('09:20'); await p2.screenshot({ path: path.join(__dirname, 'tv-media-idle.png') }); await c2.close(); }
+    { const { context: c3, p: p3 } = await tvOpen('09:46'); await p3.screenshot({ path: path.join(__dirname, 'tv-media-approach.png') }); await c3.close(); }
+    const { context, p } = await tvOpen('09:56');
+    assert.strictEqual(await p.locator('.tv-guide img.tv-circle').count(), 1);
+    assert.strictEqual(await p.locator('.tv-slide.tv-pic').count(), 1);
+    assert.ok((await p.textContent('.tv-caption')).includes('Meet our cheetahs'));
+    assert.strictEqual((await p.textContent('#tv-ticker')).trim(), 'Try the BOA Cafe today');
+    await p.screenshot({ path: path.join(__dirname, 'tv-media-guide.png') });
+    await context.close(); });
+  await test('TV: hiding the message brings the banner back, and pictures are fetched only when the stamp changes', async () => {
+    const token = adminTok();
+    api({ action: 'admin', token, op: 'promoSave', item: { row: 3, message: 'Try the BOA Cafe today', show: false, order: 2 } });
+    const { context, p } = await tvOpen('09:56');
+    assert.strictEqual((await p.textContent('#tv-ticker')).trim(), 'Tours leave every half hour');
+    const before = mediaCalls;
+    await p.evaluate(() => syncTv()); await p.evaluate(() => syncTv()); await p.waitForTimeout(300);
+    assert.strictEqual(mediaCalls, before, 'pictures were fetched again with no change');
+    await context.close(); });
+  reset(); addOps('busy');
+  await test('TV: Custom / busy shows the "please ask a guide" banner', async () => {
+    const { context, p } = await tvOpen('09:50');
+    assert.strictEqual((await p.textContent('#tv-ticker')).trim(), 'Tours are leaving often today, please ask a guide');
+    await context.close(); });
+  reset(); addOps('half');
+  await test('TV: the old placeholder text is gone from the live TV', async () => {
+    const { context, p } = await tvOpen('09:50');
+    const t = await p.textContent('#tv'); assert.ok(!/SLIDE_|\[PROMO/.test(t));
+    await context.close(); });
+
+  await browser.close(); server.close();
+  console.log(`\n${passed} passed`);
+}
+main().catch(e => { console.error(e); process.exit(1); });
