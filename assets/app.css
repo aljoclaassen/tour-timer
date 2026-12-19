@@ -284,7 +284,7 @@ body[data-page="phone"] { padding-block: var(--sp-3) var(--sp-6); }
 .tv-pic .tv-dots { position: absolute; right: 2cqw; bottom: 1cqw; }
 .tv-guide { display: flex; align-items: center; gap: 1.6cqw; margin-top: 1cqw; }
 .tv-circle { width: 9cqw; height: 9cqw; border-radius: 50%; object-fit: cover; flex: none; }
-.tv-initial { display: grid; place-items: center; color: #fff; font-size: 4.6cqw; font-weight: 500; }
+.tv-initial { display: grid; place-items: center; font-size: 4.6cqw; font-weight: 500; }
 .tv[data-s="approach"] .tv-circle { width: 11cqw; height: 11cqw; }
 /* Admin: TV media */
 .ad-row { display: flex; align-items: center; gap: var(--sp-3); padding: var(--sp-2) 0; border-top: 1px solid var(--line); flex-wrap: wrap; }
@@ -301,3 +301,11 @@ label.btn { cursor: pointer; }
 .tv-call .tv-guide { flex-direction: column; margin: 0; text-align: center; gap: .8cqw; }
 .tv-call .tv-circle { width: 8cqw; height: 8cqw; }
 .tv-call .tv-initial { font-size: 4cqw; }
+/* Media panel switched off on the admin page: the timer panel takes the whole width */
+.tv[data-nomedia] .tv-body { grid-template-columns: 0% 100% !important; }
+.tv[data-nomedia] .tv-media { opacity: 0; visibility: hidden; padding-right: 0; }
+.check { display: flex; gap: var(--sp-2); align-items: center; }
+.sp-look { margin-top: var(--sp-4); border-top: 1px solid var(--line); padding-top: var(--sp-3); }
+.sp-look summary { cursor: pointer; font-weight: 600; margin-bottom: var(--sp-2); }
+/* Long banners wrap onto a second line instead of being cut off */
+.tv-ticker { white-space: normal !important; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }

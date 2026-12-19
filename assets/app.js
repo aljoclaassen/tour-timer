@@ -49,24 +49,42 @@ let tvPromo = [];
 let tvSlides = [], tvPhotos = {}, tvMediaV = '';   // slide pictures and guide photos; fetched only when the server says they changed
 
 // A guide circle: the photo when there is one, otherwise a coloured circle with the first letter of the name.
-const CIRCLE_COLOURS = ['#2f6fb0', '#8a4fb5', '#b5651d', '#2a8a8a', '#a12828', '#4d7a2a'];
+// Cango brand colours only (brand guide direction B). The TV panel behind the circle is mustard, so no circle is mustard.
+const CIRCLE_COLOURS = [['#000000', '#ecba47'], ['#252518', '#ffffff'], ['#605c62', '#ffffff']];
 function guideCircle(id) {
   const name = guideName(id), photo = tvPhotos[id];
   if (photo) return `<img class="tv-circle" src="${photo}" alt="${esc(name)}">`;
   const n = [...String(id)].reduce((a, c) => a + c.charCodeAt(0), 0) % CIRCLE_COLOURS.length;
-  return `<span class="tv-circle tv-initial" style="background:${CIRCLE_COLOURS[n]}" aria-hidden="true">${esc(name.charAt(0).toUpperCase())}</span>`;
+  return `<span class="tv-circle tv-initial" style="background:${CIRCLE_COLOURS[n][0]};color:${CIRCLE_COLOURS[n][1]}" aria-hidden="true">${esc(name.charAt(0).toUpperCase())}</span>`;
 }
+// Media panel and guide photos are switched on or off on the admin page (Settings). tv.html?media=1 shows both on one screen only, for testing.
+const tvTestMedia = params.get('media') === '1';
+const tvShows = what => tvTestMedia || !!server.settings[what];
 // The guide of the next tour, shown from CONFIG.guidePhotoMin minutes before it leaves (and while guests are called).
 function tvGuideBadge(s, date, slot, t, force) {
+  if (!tvShows('showPhotos')) return '';
   if (!slot || (!force && at(date, slot) - t > CONFIG.guidePhotoMin * MIN)) return '';
   const a = slotTour(s, date, slot);
   return a && a.guideId ? `<div class="tv-guide">${guideCircle(a.guideId)}<span class="t-l">${esc(guideName(a.guideId))}</span></div>` : '';
 }
-const TV_BANNERS = { hourly: 'Tours leave every hour, on the half hour', half: 'Tours leave every half hour', busy: 'Tours are leaving often today, please ask a guide' };
+// The wording comes from config.js (tvBanners), so it can be changed without touching the code.
+const TV_BANNERS = Object.assign({ hourly: 'Tours leave every hour, on the half hour', half: 'Tours leave every half hour',
+  busy: 'Tours are moving quickly. Ask a guide when the next tour is, and keep an eye on the timer',
+  varying: 'Tour times may change at short notice today. Keep an eye on the timer and ask a guide' }, CONFIG.tvBanners || {});
+// Times are "varying" from the moment a tour is set at a time the pattern does not have, until an hour after it left (or was due).
+// After that the strip goes back to the pattern's wording, as the tours do.
+function tvTimesVary(s, date, st, t) {
+  const own = dayTimes(s, date, false);
+  return s.tours.some(x => x.date === date && x.slot && !own.includes(x.slot) && t - (x.start || at(date, x.slot)) < 60 * MIN);
+}
 function applyTvLook() {
   const tv = document.getElementById('tv');
-  tv.dataset.tv = tvLook.theme;
-  tv.toggleAttribute('data-bright', tvLook.bright);
+  // Order: the TV link (?theme=, ?bright=), then the look chosen on the phone, then config.js.
+  const st = server.settings || {};
+  const theme = params.get('theme') || st.tvTheme || CONFIG.tvTheme;
+  const bright = params.has('bright') ? params.get('bright') === '1' : st.tvTheme ? !!st.tvBright : !!CONFIG.tvBright;
+  tv.dataset.tv = theme === 'dark' ? 'dark' : 'light';
+  tv.toggleAttribute('data-bright', bright);
 }
 
 // The frame is built once so the media and ticker keep running while the timer text updates every second.
@@ -106,7 +124,7 @@ function renderTVMedia() {
 function renderTicker(st) {
   // The day's message takes over the strip while there is one; otherwise it shows the banner for the pattern chosen on the phone.
   const pat = currentPattern(server, st.date);
-  const banner = TV_BANNERS[pat] || `Daily tours: ${st.slots.join(' · ')}`;
+  const banner = pat === 'busy' ? TV_BANNERS.busy : pat && tvTimesVary(server, st.date, st, now()) ? TV_BANNERS.varying : TV_BANNERS[pat] || `Daily tours: ${st.slots.join(' · ')}`;
   const msgs = tvPromo.length ? tvPromo : [banner];
   const i = rotation(msgs.length, CONFIG.tickerSec), text = msgs[i];
   if (i === tvLast.tick && text === tvLast.ticker) return;
@@ -146,12 +164,17 @@ function renderTV() {
     main = `<p class="t-s tv-eyebrow">Next tour</p><p class="t-xl num">${st.next}</p>
       ${guides(st.next) ? `<p class="t-l">With ${guides(st.next)}</p>` : ''}
       <p class="t-l">Starts in <span class="num tv-accent">${fmtCountdown(left)}</span></p>${meter}${tvGuideBadge(s, st.date, st.next, t, false)}`;
+  } else if (currentPattern(s, st.date) === 'busy' && t < at(st.date, CONFIG.latestTour)) {
+    main = `<p class="t-s tv-eyebrow">Next tour</p><p class="t-l">Tours are leaving often today.</p>
+      <p class="t-l">Please ask a guide when the next tour leaves.</p>`;
   } else {
     main = `<p class="t-s tv-eyebrow">No more tours today</p><p class="t-l">Thank you for visiting.</p>
       <p class="t-l">First tour tomorrow at <span class="tv-accent num">${st.slots[0] || ''}</span></p>`;
   }
   const extra = st.extra ? `<p class="t-s tv-extra">An extra tour leaves at <span class="tv-accent num">${fmtTime(st.extra.plannedAt)}</span> with ${esc(guideName(st.extra.guideId))}. Ask a guide.</p>` : '';
   tv.dataset.s = layout;
+  applyTvLook();
+  tv.toggleAttribute('data-nomedia', !tvShows('showMedia'));
   document.getElementById('tv-clock').textContent = fmtTime(t);
   document.getElementById('tv-main').innerHTML = main + extra;
   document.getElementById('tv-media').setAttribute('aria-hidden', layout === 'call' || layout === 'departed');
@@ -685,6 +708,10 @@ function settingsHtml() {
       <div class="field"><label for="s-email">Report email address</label><input id="s-email" name="email" type="email" value="${esc(d.reportEmail)}" autocomplete="off">
         <span class="hint">Use an organisational address. The report contains guide names.</span></div>
     </div>
+    <div class="stack"><h3>On the TV</h3>
+      <label class="check"><input type="checkbox" name="showMedia"${d.showMedia ? ' checked' : ''}> Show the media panel (slides)</label>
+      <label class="check"><input type="checkbox" name="showPhotos"${d.showPhotos ? ' checked' : ''}> Show guide photos and initial circles</label>
+      <span class="hint">Off: the TV shows only the timer and the bottom strip. To check media on one screen before guests see it, open the TV link with ?media=1 added.</span></div>
     <p class="hint">Guides and their codes, the admin code and the promo messages are kept in the Google Sheet, in the Guides, Settings and Promo tabs.</p>
     <p class="err" role="alert">${esc(ui.settingsError)}</p>
     ${ui.settingsNotice ? `<p class="notice">${esc(ui.settingsNotice)}</p>` : ''}
@@ -1060,7 +1087,7 @@ function adminSubmit(kind, v) {
   if (!HM_RE.test(v.send || '')) { ui.settingsError = 'Enter the automatic report time as HH:MM.'; return renderAdmin(); }
   if (!EMAIL_RE.test(email)) { ui.settingsError = 'Enter a valid email address, for example tours@example.org.'; return renderAdmin(); }
   ui.settingsError = ''; ui.loading = true; renderAdmin();
-  adminCall({ op: 'settings', settings: { tourTimes: sortTimes(d.tourTimes), joinWindowMin: join, autoSendTime: v.send, reportEmail: email } }).then(r => {
+  adminCall({ op: 'settings', settings: { tourTimes: sortTimes(d.tourTimes), joinWindowMin: join, autoSendTime: v.send, reportEmail: email, showMedia: v.showMedia === 'on', showPhotos: v.showPhotos === 'on' } }).then(r => {
     ui.loading = false;
     if (!r.ok) { ui.settingsError = r.error; return renderAdmin(); }
     ui.settingsDraft = null;

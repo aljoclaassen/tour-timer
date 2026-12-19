@@ -13,12 +13,13 @@ const today = '2026-12-18';
 const JPEG = 'data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDAAEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEB/8AAEQgAAQABAwEiAAIRAQMRAf/EABQAAQAAAAAAAAAAAAAAAAAAAAr/xAAUEAEAAAAAAAAAAAAAAAAAAAAA/8QAFAEBAAAAAAAAAAAAAAAAAAAAAP/EABQRAQAAAAAAAAAAAAAAAAAAAAD/2gAMAwEAAhEDEQA/AL+AB//Z';
 
 // A stand-in for the Sheet: same methods as sheetStore() in Code.gs, kept in memory.
-let ops, seq, items, photos, version, mediaCalls, nextRow, tokens;
-const reset = () => { ops = []; seq = 1; items = []; photos = {}; version = 1; mediaCalls = 0; nextRow = 2; tokens = new Set(); };
+let ops, seq, items, photos, version, mediaCalls, nextRow, tokens, flags = { showMedia: true, showPhotos: true };
+const reset = () => { flags = { showMedia: true, showPhotos: true }; ops = []; seq = 1; items = []; photos = {}; version = 1; mediaCalls = 0; nextRow = 2; tokens = new Set(); };
 const guideList = [['g1', 'Thandi'], ['g2', 'Pieter'], ['g3', 'Sam']].map(([id, name]) => ({ id, name, code: '0000', active: true }));
 const store = {
   now: () => FIXED + (Date.now() - BOOT),
-  settings: () => ({ tourTimes: ['08:30', '09:30', '10:30'], joinWindowMin: 15, autoSendTime: '17:00', reportEmail: 'tours@example.org', adminCode: '123456', phoneKey: 'testkey1', salt: 'testsalt' }),
+  settings: () => ({ tourTimes: ['08:30', '09:30', '10:30'], joinWindowMin: 15, autoSendTime: '17:00', reportEmail: 'tours@example.org', adminCode: '123456', phoneKey: 'testkey1', salt: 'testsalt', ...flags }),
+  saveSettings: n => { flags = { showMedia: n.showMedia, showPhotos: n.showPhotos }; },
   guides: () => guideList,
   opsForDays: (from, to) => ops.filter(o => o.day >= from && o.day <= to), opsSince: (day, since) => ops.filter(o => o.day === day && o.seq > since),
   uidsSince: () => ({}), withLock: fn => fn(), append: list => list.forEach(o => ops.push(Object.assign({}, o, { seq: seq++ }))),
@@ -171,14 +172,40 @@ async function main() {
     assert.strictEqual(mediaCalls, before, 'pictures were fetched again with no change');
     await context.close(); });
   reset(); addOps('busy');
-  await test('TV: Custom / busy shows the "please ask a guide" banner', async () => {
+  await test('TV: Custom / busy shows the "moving quickly" banner', async () => {
     const { context, p } = await tvOpen('09:50');
-    assert.strictEqual((await p.textContent('#tv-ticker')).trim(), 'Tours are leaving often today, please ask a guide');
+    assert.strictEqual((await p.textContent('#tv-ticker')).trim(), 'Tours are moving quickly. Ask a guide when the next tour is, and keep an eye on the timer');
     await context.close(); });
   reset(); addOps('half');
   await test('TV: the old placeholder text is gone from the live TV', async () => {
     const { context, p } = await tvOpen('09:50');
     const t = await p.textContent('#tv'); assert.ok(!/SLIDE_|\[PROMO/.test(t));
+    await context.close(); });
+
+  reset(); addOps('half');
+  await test('switches off: the TV shows only the timer and strip; no slide panel, no guide circle', async () => {
+    const token = adminTok();
+    api({ action: 'admin', token, op: 'photoSave', guideId: 'g1', img: JPEG });
+    api({ action: 'admin', token, op: 'promoSave', item: { message: 'Meet our cheetahs', show: true, order: 1, img: JPEG } });
+    flags = { showMedia: false, showPhotos: false };
+    const { context, p } = await tvOpen('09:56');
+    assert.ok(await p.evaluate(() => document.getElementById('tv').hasAttribute('data-nomedia')));
+    assert.ok(!(await p.isVisible('#tv-media')), 'media panel visible');
+    assert.strictEqual(await p.locator('.tv-guide').count(), 0);
+    assert.strictEqual((await p.textContent('#tv-ticker')).trim(), 'Tours leave every half hour');
+    { const { context: c4, p: p4 } = await tvOpen('09:20'); await p4.screenshot({ path: path.join(__dirname, 'tv-media-off.png') }); await c4.close(); }
+    await context.close(); });
+  await test('switches off, but tv.html?media=1 shows both on that one screen for testing', async () => {
+    const { context, p } = await tvOpen('09:56&media=1');
+    assert.strictEqual(await p.locator('.tv-guide img.tv-circle').count(), 1);
+    assert.ok(!(await p.evaluate(() => document.getElementById('tv').hasAttribute('data-nomedia'))));
+    await context.close(); });
+  await test('admin Settings: ticking the two boxes turns them on, and the change is logged', async () => {
+    const { context, p } = await adminOpen();
+    await p.click('button[data-tab="settings"]'); await p.check('input[name="showMedia"]'); await p.check('input[name="showPhotos"]');
+    await p.click('form[data-form="settings"] button.primary'); await p.waitForSelector('text=Settings saved');
+    assert.deepStrictEqual(flags, { showMedia: true, showPhotos: true });
+    assert.ok(ops.some(o => /TV media panel on/.test(o.detail || '')));
     await context.close(); });
 
   await browser.close(); server.close();

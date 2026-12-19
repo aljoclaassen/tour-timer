@@ -14,3 +14,6 @@ Small decisions, one line each. Costly-to-reverse decisions get a full ADR in th
 | 2026-12-17 | Latest tour that can be set is 19:00 | Owner's instruction; leaves room for late and extra tours |
 | 2026-12-19 | Guide photos and TV slides are kept as small pictures in the Sheet and managed on the admin page (ADR 0002) | The owner must change media himself after the build, with no GitHub steps |
 | 2026-12-19 | The TV strip shows the pattern banner unless a day message is showing; the next guide shows from 5 minutes before the tour | Owner's brief: the banner follows the pattern and messages take over |
+| 2026-12-19 | No guide codes for this build; TV media panel and guide photos switched off by default, switched on from admin Settings | Owner wants the bare minimum for go-live and to test media himself first |
+| 2026-12-19 | TV look (light, dark, bright) chosen on the phone, kept in the Settings tab | Owner's choice: guides at the TV control glare; tucked away to avoid accidental taps |
+| 2026-12-19 | Tours keep the fixed pattern after a moved or custom time; the TV strip says times may vary until an hour after such a tour | The guides confirmed tours fall back into the pattern once it is quiet |

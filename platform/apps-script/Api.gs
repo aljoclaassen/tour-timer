@@ -42,7 +42,7 @@ function loadGuides(store) {
 }
 
 function publicSettings(st) {
-  return { tourTimes: st.tourTimes, joinWindowMin: st.joinWindowMin, autoSendTime: st.autoSendTime };
+  return { tourTimes: st.tourTimes, joinWindowMin: st.joinWindowMin, autoSendTime: st.autoSendTime, showMedia: !!st.showMedia, showPhotos: !!st.showPhotos, tvTheme: st.tvTheme || '', tvBright: !!st.tvBright };
 }
 
 function todayKey(store) { return dayKey(store.now()); }
@@ -57,7 +57,7 @@ function apiTv(store) {
   const s = buildState(store.opsSince(today, 0), st);
   const tours = s.tours.filter(t => t.date === today).map(t => ({
     id: t.id, date: t.date, slot: t.slot, type: t.type, status: t.status, guideId: t.guideId, start: t.start, plannedAt: t.plannedAt,
-    walkIns: t.walkIns, startFrom: t.startFrom, splitId: t.splitId, splitLabel: t.splitLabel, relatedSlot: t.relatedSlot }));
+    walkIns: t.walkIns, startFrom: t.startFrom, splitId: t.splitId, splitLabel: t.splitLabel, relatedSlot: t.relatedSlot, movedFrom: t.movedFrom }));
   return { ok: true, serverTime: store.now(), settings: publicSettings(st), guides: CONFIG.guides, tours, promo: store.promo(today), patterns: s.patterns[today] || [], mediaV: `${today}-${store.mediaVersion()}` };
 }
 
@@ -87,6 +87,9 @@ function apiPhone(req, store) {
         seen[c.uid] = true; clean.push(c); accepted.push(c.uid);
       });
       if (clean.length) store.append(clean);
+      // The TV look chosen on the phone is kept in the Settings tab, so it lasts from day to day.
+      const look = clean.filter(c => c.type === 'look').pop();
+      if (look && store.saveLook) store.saveLook(look.theme, !!look.bright);
     });
   }
   const ops = store.opsSince(today, since);
@@ -101,7 +104,7 @@ const FIELD = {
   tourId: v => RE.id.test(v), newId: v => RE.id.test(v), date: v => RE.day.test(v), slot: v => RE.hm.test(v),
   relatedSlot: v => v === null || RE.hm.test(v), pub: v => isCount(v), booked: v => isCount(v), selfGuided: v => isCount(v),
   group: v => isText(v, 80), reason: v => isText(v, 300), kind: v => v in CONFIG.kinds, startFrom: v => v in CONFIG.points,
-  endAt: v => v in CONFIG.points, pattern: v => v in PATTERNS, mode: v => v in CONFIG.points, tourType: v => CONFIG.extraTypes.includes(v),
+  endAt: v => v in CONFIG.points, pattern: v => v in PATTERNS, theme: v => v === 'light' || v === 'dark', bright: v => typeof v === 'boolean', mode: v => v in CONFIG.points, tourType: v => CONFIG.extraTypes.includes(v),
   time: v => typeof v === 'number', start: v => typeof v === 'number', end: v => v === null || typeof v === 'number', plannedAt: v => typeof v === 'number',
   pending: v => typeof v === 'boolean', value: v => typeof v === 'boolean', override: v => typeof v === 'boolean',
   to: v => isGuide(v), guideId: v => isGuide(v), order: v => Array.isArray(v) && v.length <= 30 && v.every(isGuide),
@@ -123,11 +126,12 @@ const OP_FIELDS = {
   pattern: ['date', 'pattern'],
   assign: ['tourId', 'to'],
   retime: ['tourId', 'slot'],
+  look: ['theme', 'bright'],
 };
 const REQUIRED = { claim: ['tourId', 'date', 'slot'], createExtra: ['tourId', 'date', 'tourType', 'plannedAt'], counts: ['tourId'],
   split: ['tourId', 'newId', 'to', 'pub', 'booked'], walkins: ['tourId', 'value'], start: ['tourId', 'time'], details: ['tourId'],
   end: ['tourId', 'time'], noTour: ['tourId', 'date', 'reason'], handover: ['tourId', 'to'], correct: ['tourId', 'reason'],
-  order: ['date', 'order'], mode: ['mode'], pattern: ['date', 'pattern'], assign: ['tourId', 'to'], retime: ['tourId', 'slot'] };
+  order: ['date', 'order'], mode: ['mode'], pattern: ['date', 'pattern'], assign: ['tourId', 'to'], retime: ['tourId', 'slot'], look: ['theme'] };
 
 function isCount(v) { return Number.isInteger(v) && v >= 0 && v <= CONFIG.maxGuests; }
 function isText(v, max) { return typeof v === 'string' && v.length <= max; }
@@ -140,7 +144,7 @@ function validateOp(op, nowMs, fromAdmin) {
   if (!fields) return `"${op.type}" is not a change a phone can send.`;
   if (typeof op.ts !== 'number' || op.ts < nowMs - API.pastDaysAllowed * 24 * 3600000 || op.ts > nowMs + 2 * MIN) return 'The change has a time outside the allowed window. Check the phone clock.';
   if (!RE.day.test(op.day || '')) return 'The change had no valid date.';
-  if (!(isGuide(op.actor) || (op.actor === 'admin' && (fromAdmin || op.type === 'handover' || op.type === 'mode' || op.type === 'pattern')))) return 'The change named a guide who is not in the Guides tab.';
+  if (!(isGuide(op.actor) || (op.actor === 'admin' && (fromAdmin || op.type === 'handover' || op.type === 'mode' || op.type === 'pattern' || op.type === 'look')))) return 'The change named a guide who is not in the Guides tab.';
   for (const k of REQUIRED[op.type]) if (op[k] === undefined || op[k] === null || op[k] === '') return `The change is missing ${k}.`;
   for (const k of fields) if (op[k] !== undefined && op[k] !== null && !FIELD[k](op[k])) return `The change has an invalid ${k}.`;
   for (const k of ['time', 'start', 'end', 'plannedAt']) if (typeof op[k] === 'number' && (op[k] < nowMs - (API.pastDaysAllowed + 1) * 24 * 3600000 || op[k] > nowMs + 24 * 3600000)) return `The change has an invalid ${k}.`;
@@ -200,9 +204,12 @@ function adminSettings(n, store, old, today) {
   if (join !== old.joinWindowMin) parts.push(`join window ${old.joinWindowMin} → ${join} min`);
   if (n.autoSendTime !== old.autoSendTime) parts.push(`report time ${old.autoSendTime} → ${n.autoSendTime}`);
   if (email !== old.reportEmail) parts.push(`report email ${old.reportEmail || 'not set'} → ${email}`);
+  const showMedia = n.showMedia === undefined ? !!old.showMedia : !!n.showMedia, showPhotos = n.showPhotos === undefined ? !!old.showPhotos : !!n.showPhotos;
+  if (showMedia !== !!old.showMedia) parts.push(`TV media panel ${showMedia ? 'on' : 'off'}`);
+  if (showPhotos !== !!old.showPhotos) parts.push(`TV guide photos ${showPhotos ? 'on' : 'off'}`);
   if (!parts.length) return { ok: true, changed: false, settings: { ...publicSettings(old), reportEmail: old.reportEmail } };
   store.withLock(() => {
-    store.saveSettings({ tourTimes: times, joinWindowMin: join, autoSendTime: n.autoSendTime, reportEmail: email });
+    store.saveSettings({ tourTimes: times, joinWindowMin: join, autoSendTime: n.autoSendTime, reportEmail: email, showMedia, showPhotos });
     store.append([{ uid: `set${store.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`, type: 'settings', ts: store.now(), actor: 'admin', day: today, detail: parts.join('; ') }]);
   });
   const st = store.settings();

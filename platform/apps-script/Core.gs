@@ -62,7 +62,8 @@ const newId = p => `${p}${DEVICE_TAG}${Date.now().toString(36)}${++uid}`;
 function freshServer(settings) {
   const st = settings || {};
   return { settings: { tourTimes: [...(st.tourTimes || CONFIG.tourTimes)], joinWindowMin: st.joinWindowMin || CONFIG.joinWindowMin,
-    reportEmail: st.reportEmail || CONFIG.reportEmail, autoSendTime: st.autoSendTime || CONFIG.autoSendTime },
+    reportEmail: st.reportEmail || CONFIG.reportEmail, autoSendTime: st.autoSendTime || CONFIG.autoSendTime,
+    showMedia: !!st.showMedia, showPhotos: !!st.showPhotos, tvTheme: st.tvTheme || '', tvBright: !!st.tvBright },
     tours: [], changes: [], closedDays: {}, orders: {}, patterns: {} };
 }
 
@@ -222,6 +223,7 @@ function applyOp(s, op, syncedAt) {
       if (t.slot === op.slot) return;
       if (s.tours.some(x => x !== t && x.date === t.date && x.slot === op.slot)) { log('Not applied', `The ${op.slot} tour was already taken`); return; }
       const old = t.slot; t.slot = op.slot; t.plannedAt = at(t.date, op.slot);
+      t.movedFrom = [...(t.movedFrom || []), old];   // the old time is no longer a tour time today
       log('Changed tour time', `${old} → ${op.slot}`);
       return;
     }
@@ -232,6 +234,7 @@ function applyOp(s, op, syncedAt) {
       log('Set tour pattern', `${PATTERNS[op.pattern]} from ${fmtTime(op.ts)}`);
       return;
     }
+    case 'look': s.look = { theme: op.theme, bright: !!op.bright, ts: op.ts }; log('Changed TV look', `${op.theme === 'dark' ? 'Dark' : 'Light'}${op.bright ? ', bright' : ''}`); return;
     case 'mode': log('Switched phone', `This phone is now the ${CONFIG.points[op.mode].toLowerCase()}`); return;
     case 'settings': log('Changed settings', op.detail); return;
     case 'closeDay':
@@ -250,15 +253,20 @@ function patternTimes(pattern) {
   for (let m = toMin(CONFIG.patternFirst); m <= toMin(CONFIG.patternLast); m += step) out.push(`${pad(Math.floor(m / 60))}:${pad(m % 60)}`);
   return out;
 }
-function dayTimes(s, date) {
+// withTours false gives the pattern's own times only (no times set by hand), for the TV banner.
+function dayTimes(s, date, withTours = true) {
   const base = sortTimes(s.settings.tourTimes), list = s.patterns[date], out = new Set();
   if (!list || !list.length) base.forEach(t => out.add(t));
   else {
     const segs = [{ from: '00:00', times: base }].concat(list.map(p => ({ from: fmtTime(p.ts), times: patternTimes(p.pattern) })));
     segs.forEach((g, i) => { const to = i + 1 < segs.length ? segs[i + 1].from : '24:00'; g.times.filter(t => t >= g.from && t < to).forEach(t => out.add(t)); });
   }
+  if (!withTours) return sortTimes([...out]);
+  // A time a tour was moved away from is dropped, unless another tour now sits there.
+  const today = s.tours.filter(x => x.date === date);
+  today.forEach(x => (x.movedFrom || []).forEach(m => { if (!today.some(y => y.slot === m)) out.delete(m); }));
   // A time a guide set by hand (custom or busy) is a tour time too.
-  s.tours.filter(x => x.date === date && x.slot).forEach(x => out.add(x.slot));
+  today.filter(x => x.slot).forEach(x => out.add(x.slot));
   return sortTimes([...out]);
 }
 

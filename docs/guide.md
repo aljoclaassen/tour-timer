@@ -217,6 +217,44 @@ Each answer follows the six parts from the SOP.
 
 **What would change the answer.** If you want the timing always visible, the strip could show both side by side.
 
+### Is a slide's caption the same as the message in the bottom strip?
+**One-line answer.** No. A caption belongs to its picture and shows only on that picture, in the media panel. The bottom strip shows the tour banner, or a message that has no picture.
+
+**Everyday picture.** A caption is the label under a photo in a frame; the strip is the notice on the door.
+
+**Why this way.** A slide and its words stay together as they rotate; a stand-alone notice is for something every visitor should read.
+
+### How do I turn the media panel and guide photos off or on?
+**One-line answer.** Admin page, Settings tab, "On the TV": two tick boxes. Both start off, so the TV shows only the timer and the bottom strip.
+
+**Everyday picture.** A light switch for each: the bulbs (pictures) can be in place while the switch is off.
+
+**Why this way.** You can add and check the pictures (open the TV link with `?media=1` added, on your own screen) without guests seeing anything until you switch it on.
+
+### Do guides need a code?
+**One-line answer.** Not in this build. The simple phone lets a guide tap their name, so the Code column in the Guides tab can be left empty.
+
+**What would change the answer.** If tours need to be tied to a person reliably (for pay or disputes), codes come back.
+
+### How do I change the words in the TV strip?
+**One-line answer.** In `assets/config.js` on GitHub, the `tvBanners` lines: one for each tour choice, plus `varying` for when a tour is set outside the pattern. Change the words between the quote marks, commit, and bump the cache name in `sw.js`.
+
+**Why there.** The wording rarely changes and is guest-facing, so it goes through a commit (a record of who changed it and when) rather than a button anyone can press. Guest-facing wording needs Anneke's approval.
+
+### How do I change the TV's look (light, dark or bright)?
+**One-line answer.** On the phone: open "TV screen" at the bottom and tap Light, Dark or Bright. The TV changes within a minute and keeps that look on later days.
+
+**Why the phone, and why tucked away.** Guides are at the TV and see the glare; the section is closed by default so it is not tapped by accident.
+
+**Other ways.** `?theme=dark` and `&bright=1` on one TV's link override the phone for that TV; `tvTheme` in `config.js` is the starting look before anyone chooses one.
+
+### If I move a tour to another time, does the pattern move with it?
+**One-line answer.** No, and the guides confirmed that is how tours really run: after a busy spell they fall back into the pattern. While a tour is at a time outside the pattern (until an hour after it left), the TV strip says times may change at short notice, instead of naming the pattern. The moved tour gets the new time and the old time is dropped for that day, but the pattern keeps its own times (on hourly, 10:30 moved to 10:45 means the next one is still 11:30).
+
+**Everyday picture.** A bus timetable: one bus running late doesn't change the times of the buses after it.
+
+**What would change the answer.** If tours should run an hour after the last one that left, the pattern would restart from the moved time.
+
 ## 5. Common jobs
 
 | Job | How |

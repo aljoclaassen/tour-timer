@@ -10,14 +10,14 @@ const code = fs.readFileSync(path.join(root, 'assets/core.js'), 'utf8') + '\n' +
   + '\n;this.t = { CONFIG, apiHandle, buildState, tvStatus, simpleView, dayTimes, dayKey, at, fmtTime };';
 const ctx = vm.createContext({ console }); vm.runInContext(code, ctx); const T = ctx.t;
 
-let ops, seq;
+let ops, seq, look = null;
 const reset = () => { ops = []; seq = 1; };
 const store = {
   now: () => FIXED + (Date.now() - BOOT),
-  settings: () => ({ tourTimes: ['08:30', '09:30', '10:30', '11:30'], joinWindowMin: 15, autoSendTime: '17:00', reportEmail: '', adminCode: '123456', phoneKey: 'testkey1', salt: 'testsalt' }),
+  settings: () => ({ tourTimes: ['08:30', '09:30', '10:30', '11:30'], joinWindowMin: 15, autoSendTime: '17:00', reportEmail: '', adminCode: '123456', phoneKey: 'testkey1', salt: 'testsalt', tvTheme: look ? look.t : '', tvBright: look ? look.b : false }),
   guides: () => [['g1', 'Thandi', '2481'], ['g2', 'Pieter', '3702'], ['g3', 'Sam', '6043']].map(([id, name, code]) => ({ id, name, code, active: true })),
   opsForDays: (from, to) => ops.filter(o => o.day >= from && o.day <= to), opsSince: (day, since) => ops.filter(o => o.day === day && o.seq > since),
-  uidsSince: () => Object.fromEntries(ops.map(o => [o.uid, true])), withLock: fn => fn(), promo: () => [], mediaVersion: () => '1',
+  uidsSince: () => Object.fromEntries(ops.map(o => [o.uid, true])), withLock: fn => fn(), promo: () => [], mediaVersion: () => '1', saveLook: (t, b) => { look = { t, b }; },
   append: list => list.forEach(o => ops.push(Object.assign({}, o, { seq: seq++ }))),
 };
 const state = () => T.buildState(ops, store.settings());
@@ -148,6 +148,34 @@ async function main() {
     assert.strictEqual(await p.locator('.sp-pats').count(), 0);
     await context.close(); });
 
+  await test('TV screen on the phone: Dark is saved, kept in Settings, and the TV turns dark', async () => {
+    look = null;
+    const { context, p } = await open(); await p.waitForSelector('#sp-g-g1');
+    await p.click('.sp-look summary'); await p.click('#sp-look-dark');
+    await wait(() => look && look.t === 'dark', 'look saved on the server');
+    const tv = await context.newPage(); await tv.clock.install({ time: FIXED }); await tv.goto(`${base}/tv.html`);
+    await tv.waitForFunction(() => document.getElementById('tv').dataset.tv === 'dark');
+    await p.click('#sp-look-bright'); await wait(() => look && look.b === true, 'bright saved');
+    look = null; await context.close(); });
+  await test('Custom / busy: the TV banner tells guests to ask a guide and watch the timer', async () => {
+    const { context, p } = await open(); await p.waitForSelector('#sp-g-g1'); await p.click('#sp-pat-busy');
+    await wait(() => ops.some(o => o.type === 'pattern' && o.pattern === 'busy'), 'busy saved');
+    const tv = await context.newPage(); await tv.setViewportSize({ width: 1280, height: 720 }); await tv.clock.install({ time: FIXED }); await tv.goto(`${base}/tv.html`);
+    await tv.waitForFunction(() => /moving quickly/.test(document.getElementById('tv-ticker').textContent));
+    assert.ok(!/No more tours/.test(await tv.textContent('#tv-main')), 'TV says no more tours in busy mode');
+    await tv.screenshot({ path: path.join(__dirname, 'tv-busy-banner.png') });
+    await p.screenshot({ path: path.join(__dirname, 'simple-phone-375.png'), fullPage: true });
+    await context.close(); });
+  await test('hourly with a tour moved to 10:45: the strip says times may change; at 11:00 with nothing off-pattern ahead it says hourly again', async () => {
+    const { context, p } = await open(); await p.waitForSelector('#sp-g-g1');
+    await p.click('#sp-pat-hourly'); await p.fill('#sp-time', '10:45'); await p.click('#sp-settime'); await p.click('#sp-g-g1');
+    await wait(() => ops.some(o => o.type === 'claim' && o.slot === '10:45'), 'claim at 10:45');
+    const tv = await context.newPage(); await tv.setViewportSize({ width: 1280, height: 720 }); await tv.clock.install({ time: FIXED }); await tv.goto(`${base}/tv.html`);
+    await tv.waitForFunction(() => /short notice/.test(document.getElementById('tv-ticker').textContent));
+    const tv2 = await context.newPage(); await tv2.setViewportSize({ width: 1280, height: 720 }); await tv2.clock.install({ time: FIXED });
+    await tv2.goto(`${base}/tv.html?at=11:50`);
+    await tv2.waitForFunction(() => /every hour, on the half hour/.test(document.getElementById('tv-ticker').textContent));
+    await context.close(); });
   await browser.close(); server.close();
   console.log(`\n${passed} passed`);
 }
