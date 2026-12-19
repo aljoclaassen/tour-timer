@@ -284,7 +284,7 @@ body[data-page="phone"] { padding-block: var(--sp-3) var(--sp-6); }
 .tv-pic .tv-dots { position: absolute; right: 2cqw; bottom: 1cqw; }
 .tv-guide { display: flex; align-items: center; gap: 1.6cqw; margin-top: 1cqw; }
 .tv-circle { width: 9cqw; height: 9cqw; border-radius: 50%; object-fit: cover; flex: none; }
-.tv-initial { display: grid; place-items: center; color: #fff; font-size: 4.6cqw; font-weight: 500; }
+.tv-initial { display: grid; place-items: center; font-size: 4.6cqw; font-weight: 500; }
 .tv[data-s="approach"] .tv-circle { width: 11cqw; height: 11cqw; }
 /* Admin: TV media */
 .ad-row { display: flex; align-items: center; gap: var(--sp-3); padding: var(--sp-2) 0; border-top: 1px solid var(--line); flex-wrap: wrap; }

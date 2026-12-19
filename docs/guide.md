@@ -217,6 +217,25 @@ Each answer follows the six parts from the SOP.
 
 **What would change the answer.** If you want the timing always visible, the strip could show both side by side.
 
+### Is a slide's caption the same as the message in the bottom strip?
+**One-line answer.** No. A caption belongs to its picture and shows only on that picture, in the media panel. The bottom strip shows the tour banner, or a message that has no picture.
+
+**Everyday picture.** A caption is the label under a photo in a frame; the strip is the notice on the door.
+
+**Why this way.** A slide and its words stay together as they rotate; a stand-alone notice is for something every visitor should read.
+
+### Can I change the TV's look (light or dark) from the admin page?
+**One-line answer.** Not yet. The TV link sets it: add `?theme=dark` to the TV address, and `&bright=1` for a sunny spot. The phones follow the phone's own light or dark setting.
+
+**What would change the answer.** A setting in the admin page's Settings tab, which would let you change it without touching the TV.
+
+### If I move a tour to another time, does the pattern move with it?
+**One-line answer.** No. The moved tour gets the new time and the old time is dropped for that day, but the pattern keeps its own times (on hourly, 10:30 moved to 10:45 means the next one is still 11:30).
+
+**Everyday picture.** A bus timetable: one bus running late doesn't change the times of the buses after it.
+
+**What would change the answer.** If tours should run an hour after the last one that left, the pattern would restart from the moved time.
+
 ## 5. Common jobs
 
 | Job | How |

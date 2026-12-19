@@ -51,4 +51,9 @@ test('a retime to 19:30 is refused by the server', () => assert.ok(send({ type: 
 test('a custom time set by hand counts as a tour time that day', () => {
   const s = T.buildState([patternOp('busy', '07:00', 1), { uid: 'c1xxxxxx', type: 'claim', ts: ms('09:00'), actor: 'g1', day, date: day, slot: '11:20', tourId: 'c1', seq: 2 }], null);
   assert.deepStrictEqual([...T.dayTimes(s, day)], ['11:20']); });
+test('moving the hourly 10:30 tour to 10:45 removes 10:30, so the TV and phone both show 10:45; 11:30 stays', () => {
+  const s = T.buildState([patternOp('hourly', '07:00', 1), { uid: 'c2xxxxxx', type: 'claim', ts: ms('10:05'), actor: 'g1', day, date: day, slot: '10:30', tourId: 'c2', seq: 2 },
+    { uid: 'r2xxxxxx', type: 'retime', ts: ms('10:06'), actor: 'g1', day, tourId: 'c2', slot: '10:45', seq: 3 }], null);
+  const times = [...T.dayTimes(s, day)]; assert.ok(!times.includes('10:30') && times.includes('10:45') && times.includes('11:30'));
+  assert.strictEqual(T.tvStatus(s, ms('10:10')).next, '10:45'); });
 console.log(`\n${passed} passed`);

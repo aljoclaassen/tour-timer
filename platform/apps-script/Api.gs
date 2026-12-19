@@ -57,7 +57,7 @@ function apiTv(store) {
   const s = buildState(store.opsSince(today, 0), st);
   const tours = s.tours.filter(t => t.date === today).map(t => ({
     id: t.id, date: t.date, slot: t.slot, type: t.type, status: t.status, guideId: t.guideId, start: t.start, plannedAt: t.plannedAt,
-    walkIns: t.walkIns, startFrom: t.startFrom, splitId: t.splitId, splitLabel: t.splitLabel, relatedSlot: t.relatedSlot }));
+    walkIns: t.walkIns, startFrom: t.startFrom, splitId: t.splitId, splitLabel: t.splitLabel, relatedSlot: t.relatedSlot, movedFrom: t.movedFrom }));
   return { ok: true, serverTime: store.now(), settings: publicSettings(st), guides: CONFIG.guides, tours, promo: store.promo(today), patterns: s.patterns[today] || [], mediaV: `${today}-${store.mediaVersion()}` };
 }
 

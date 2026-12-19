@@ -2,6 +2,10 @@
 
 Newest first. Versions follow SemVer. Each entry records the live Apps Script deployment version.
 
+## Unreleased
+- Fixed: moving a pattern tour to another time (for example 10:30 to 10:45 on hourly) left the old 10:30 as a tour time, so the TV showed 10:30 with no guide while the phone showed 10:45. The old time is now dropped for that day; the pattern carries on as before (11:30, 12:30). Change in `core.js`/`Core.gs` (`retime`, `dayTimes`) and `Api.gs` (the TV answer carries `movedFrom`). Regression test added (`tests/patterns.test.js`, 19 checks).
+- Guide initial circles on the TV use Cango brand colours only: black with mustard, ink with white, slate with white. Service worker cache: tour-timer-v7.
+
 ## [1.2.0] - 2026-12-19
 Apps Script deployment: version 5 (19 December 2026, 12:32), same deployment and web address. Version 4 (18 December 2026, 22:52, `v1.1.0 simple phone`) carried slices 1a and 1b. Pages: merge commit 385c37f. Service worker cache: tour-timer-v6. Editor contents checked against the repo before deploying: Api.gs and Code.gs replaced from 385c37f, Core.gs already identical.
 

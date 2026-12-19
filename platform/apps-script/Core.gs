@@ -222,6 +222,7 @@ function applyOp(s, op, syncedAt) {
       if (t.slot === op.slot) return;
       if (s.tours.some(x => x !== t && x.date === t.date && x.slot === op.slot)) { log('Not applied', `The ${op.slot} tour was already taken`); return; }
       const old = t.slot; t.slot = op.slot; t.plannedAt = at(t.date, op.slot);
+      t.movedFrom = [...(t.movedFrom || []), old];   // the old time is no longer a tour time today
       log('Changed tour time', `${old} → ${op.slot}`);
       return;
     }
@@ -257,8 +258,11 @@ function dayTimes(s, date) {
     const segs = [{ from: '00:00', times: base }].concat(list.map(p => ({ from: fmtTime(p.ts), times: patternTimes(p.pattern) })));
     segs.forEach((g, i) => { const to = i + 1 < segs.length ? segs[i + 1].from : '24:00'; g.times.filter(t => t >= g.from && t < to).forEach(t => out.add(t)); });
   }
+  // A time a tour was moved away from is dropped, unless another tour now sits there.
+  const today = s.tours.filter(x => x.date === date);
+  today.forEach(x => (x.movedFrom || []).forEach(m => { if (!today.some(y => y.slot === m)) out.delete(m); }));
   // A time a guide set by hand (custom or busy) is a tour time too.
-  s.tours.filter(x => x.date === date && x.slot).forEach(x => out.add(x.slot));
+  today.filter(x => x.slot).forEach(x => out.add(x.slot));
   return sortTimes([...out]);
 }
 

@@ -49,12 +49,13 @@ let tvPromo = [];
 let tvSlides = [], tvPhotos = {}, tvMediaV = '';   // slide pictures and guide photos; fetched only when the server says they changed
 
 // A guide circle: the photo when there is one, otherwise a coloured circle with the first letter of the name.
-const CIRCLE_COLOURS = ['#2f6fb0', '#8a4fb5', '#b5651d', '#2a8a8a', '#a12828', '#4d7a2a'];
+// Cango brand colours only (brand guide direction B). The TV panel behind the circle is mustard, so no circle is mustard.
+const CIRCLE_COLOURS = [['#000000', '#ecba47'], ['#252518', '#ffffff'], ['#605c62', '#ffffff']];
 function guideCircle(id) {
   const name = guideName(id), photo = tvPhotos[id];
   if (photo) return `<img class="tv-circle" src="${photo}" alt="${esc(name)}">`;
   const n = [...String(id)].reduce((a, c) => a + c.charCodeAt(0), 0) % CIRCLE_COLOURS.length;
-  return `<span class="tv-circle tv-initial" style="background:${CIRCLE_COLOURS[n]}" aria-hidden="true">${esc(name.charAt(0).toUpperCase())}</span>`;
+  return `<span class="tv-circle tv-initial" style="background:${CIRCLE_COLOURS[n][0]};color:${CIRCLE_COLOURS[n][1]}" aria-hidden="true">${esc(name.charAt(0).toUpperCase())}</span>`;
 }
 // The guide of the next tour, shown from CONFIG.guidePhotoMin minutes before it leaves (and while guests are called).
 function tvGuideBadge(s, date, slot, t, force) {
