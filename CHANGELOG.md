@@ -2,7 +2,9 @@
 
 Newest first. Versions follow SemVer. Each entry records the live Apps Script deployment version.
 
-## Unreleased (slice 1a of simple mode; not yet deployed)
+## [1.2.0] - 2026-12-19
+Apps Script deployment: version 5 (19 December 2026, 12:32), same deployment and web address. Version 4 (18 December 2026, 22:52, `v1.1.0 simple phone`) carried slices 1a and 1b. Pages: merge commit 385c37f. Service worker cache: tour-timer-v6. Editor contents checked against the repo before deploying: Api.gs and Code.gs replaced from 385c37f, Core.gs already identical.
+
 - Tour patterns: the day's tour times can come from a pattern (hourly on the half hour, every half hour, or custom/busy). New change type `pattern` in `core.js` and `Core.gs`; a change applies from the moment it is made. Nothing on the phone or TV uses it yet: that is slice 1b.
 - No tour can be set for later than 19:00 (extra tours and the admin tour times).
 - The TV answer now carries today's pattern changes.
