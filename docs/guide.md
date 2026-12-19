@@ -224,6 +224,18 @@ Each answer follows the six parts from the SOP.
 
 **Why this way.** A slide and its words stay together as they rotate; a stand-alone notice is for something every visitor should read.
 
+### How do I turn the media panel and guide photos off or on?
+**One-line answer.** Admin page, Settings tab, "On the TV": two tick boxes. Both start off, so the TV shows only the timer and the bottom strip.
+
+**Everyday picture.** A light switch for each: the bulbs (pictures) can be in place while the switch is off.
+
+**Why this way.** You can add and check the pictures (open the TV link with `?media=1` added, on your own screen) without guests seeing anything until you switch it on.
+
+### Do guides need a code?
+**One-line answer.** Not in this build. The simple phone lets a guide tap their name, so the Code column in the Guides tab can be left empty.
+
+**What would change the answer.** If tours need to be tied to a person reliably (for pay or disputes), codes come back.
+
 ### Can I change the TV's look (light or dark) from the admin page?
 **One-line answer.** Not yet. The TV link sets it: add `?theme=dark` to the TV address, and `&bright=1` for a sunny spot. The phones follow the phone's own light or dark setting.
 

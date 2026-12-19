@@ -42,7 +42,7 @@ function loadGuides(store) {
 }
 
 function publicSettings(st) {
-  return { tourTimes: st.tourTimes, joinWindowMin: st.joinWindowMin, autoSendTime: st.autoSendTime };
+  return { tourTimes: st.tourTimes, joinWindowMin: st.joinWindowMin, autoSendTime: st.autoSendTime, showMedia: !!st.showMedia, showPhotos: !!st.showPhotos };
 }
 
 function todayKey(store) { return dayKey(store.now()); }
@@ -200,9 +200,12 @@ function adminSettings(n, store, old, today) {
   if (join !== old.joinWindowMin) parts.push(`join window ${old.joinWindowMin} → ${join} min`);
   if (n.autoSendTime !== old.autoSendTime) parts.push(`report time ${old.autoSendTime} → ${n.autoSendTime}`);
   if (email !== old.reportEmail) parts.push(`report email ${old.reportEmail || 'not set'} → ${email}`);
+  const showMedia = n.showMedia === undefined ? !!old.showMedia : !!n.showMedia, showPhotos = n.showPhotos === undefined ? !!old.showPhotos : !!n.showPhotos;
+  if (showMedia !== !!old.showMedia) parts.push(`TV media panel ${showMedia ? 'on' : 'off'}`);
+  if (showPhotos !== !!old.showPhotos) parts.push(`TV guide photos ${showPhotos ? 'on' : 'off'}`);
   if (!parts.length) return { ok: true, changed: false, settings: { ...publicSettings(old), reportEmail: old.reportEmail } };
   store.withLock(() => {
-    store.saveSettings({ tourTimes: times, joinWindowMin: join, autoSendTime: n.autoSendTime, reportEmail: email });
+    store.saveSettings({ tourTimes: times, joinWindowMin: join, autoSendTime: n.autoSendTime, reportEmail: email, showMedia, showPhotos });
     store.append([{ uid: `set${store.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`, type: 'settings', ts: store.now(), actor: 'admin', day: today, detail: parts.join('; ') }]);
   });
   const st = store.settings();

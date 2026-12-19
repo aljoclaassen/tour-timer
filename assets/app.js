@@ -57,8 +57,12 @@ function guideCircle(id) {
   const n = [...String(id)].reduce((a, c) => a + c.charCodeAt(0), 0) % CIRCLE_COLOURS.length;
   return `<span class="tv-circle tv-initial" style="background:${CIRCLE_COLOURS[n][0]};color:${CIRCLE_COLOURS[n][1]}" aria-hidden="true">${esc(name.charAt(0).toUpperCase())}</span>`;
 }
+// Media panel and guide photos are switched on or off on the admin page (Settings). tv.html?media=1 shows both on one screen only, for testing.
+const tvTestMedia = params.get('media') === '1';
+const tvShows = what => tvTestMedia || !!server.settings[what];
 // The guide of the next tour, shown from CONFIG.guidePhotoMin minutes before it leaves (and while guests are called).
 function tvGuideBadge(s, date, slot, t, force) {
+  if (!tvShows('showPhotos')) return '';
   if (!slot || (!force && at(date, slot) - t > CONFIG.guidePhotoMin * MIN)) return '';
   const a = slotTour(s, date, slot);
   return a && a.guideId ? `<div class="tv-guide">${guideCircle(a.guideId)}<span class="t-l">${esc(guideName(a.guideId))}</span></div>` : '';
@@ -153,6 +157,7 @@ function renderTV() {
   }
   const extra = st.extra ? `<p class="t-s tv-extra">An extra tour leaves at <span class="tv-accent num">${fmtTime(st.extra.plannedAt)}</span> with ${esc(guideName(st.extra.guideId))}. Ask a guide.</p>` : '';
   tv.dataset.s = layout;
+  tv.toggleAttribute('data-nomedia', !tvShows('showMedia'));
   document.getElementById('tv-clock').textContent = fmtTime(t);
   document.getElementById('tv-main').innerHTML = main + extra;
   document.getElementById('tv-media').setAttribute('aria-hidden', layout === 'call' || layout === 'departed');
@@ -686,6 +691,10 @@ function settingsHtml() {
       <div class="field"><label for="s-email">Report email address</label><input id="s-email" name="email" type="email" value="${esc(d.reportEmail)}" autocomplete="off">
         <span class="hint">Use an organisational address. The report contains guide names.</span></div>
     </div>
+    <div class="stack"><h3>On the TV</h3>
+      <label class="check"><input type="checkbox" name="showMedia"${d.showMedia ? ' checked' : ''}> Show the media panel (slides)</label>
+      <label class="check"><input type="checkbox" name="showPhotos"${d.showPhotos ? ' checked' : ''}> Show guide photos and initial circles</label>
+      <span class="hint">Off: the TV shows only the timer and the bottom strip. To check media on one screen before guests see it, open the TV link with ?media=1 added.</span></div>
     <p class="hint">Guides and their codes, the admin code and the promo messages are kept in the Google Sheet, in the Guides, Settings and Promo tabs.</p>
     <p class="err" role="alert">${esc(ui.settingsError)}</p>
     ${ui.settingsNotice ? `<p class="notice">${esc(ui.settingsNotice)}</p>` : ''}
@@ -1061,7 +1070,7 @@ function adminSubmit(kind, v) {
   if (!HM_RE.test(v.send || '')) { ui.settingsError = 'Enter the automatic report time as HH:MM.'; return renderAdmin(); }
   if (!EMAIL_RE.test(email)) { ui.settingsError = 'Enter a valid email address, for example tours@example.org.'; return renderAdmin(); }
   ui.settingsError = ''; ui.loading = true; renderAdmin();
-  adminCall({ op: 'settings', settings: { tourTimes: sortTimes(d.tourTimes), joinWindowMin: join, autoSendTime: v.send, reportEmail: email } }).then(r => {
+  adminCall({ op: 'settings', settings: { tourTimes: sortTimes(d.tourTimes), joinWindowMin: join, autoSendTime: v.send, reportEmail: email, showMedia: v.showMedia === 'on', showPhotos: v.showPhotos === 'on' } }).then(r => {
     ui.loading = false;
     if (!r.ok) { ui.settingsError = r.error; return renderAdmin(); }
     ui.settingsDraft = null;

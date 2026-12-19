@@ -4,7 +4,10 @@ Newest first. Versions follow SemVer. Each entry records the live Apps Script de
 
 ## Unreleased
 - Fixed: moving a pattern tour to another time (for example 10:30 to 10:45 on hourly) left the old 10:30 as a tour time, so the TV showed 10:30 with no guide while the phone showed 10:45. The old time is now dropped for that day; the pattern carries on as before (11:30, 12:30). Change in `core.js`/`Core.gs` (`retime`, `dayTimes`) and `Api.gs` (the TV answer carries `movedFrom`). Regression test added (`tests/patterns.test.js`, 19 checks).
-- Guide initial circles on the TV use Cango brand colours only: black with mustard, ink with white, slate with white. Service worker cache: tour-timer-v7.
+- Guide initial circles on the TV use Cango brand colours only: black with mustard, ink with white, slate with white.
+- New: two switches in the admin page's Settings tab, "Show the media panel" and "Show guide photos and initial circles". Both start off, so the TV shows only the timer and the bottom strip. Kept in the Settings tab as `showMedia` and `showPhotos` (Yes/No); the rows add themselves on the first save. `tv.html?media=1` shows both on one screen only, for testing before guests see them.
+- Guides need no code for this build: the simple phone never asks for one, so the Code column of the Guides tab can stay empty.
+- `tests/media.test.js` now has 16 checks. Service worker cache: tour-timer-v8.
 
 ## [1.2.0] - 2026-12-19
 Apps Script deployment: version 5 (19 December 2026, 12:32), same deployment and web address. Version 4 (18 December 2026, 22:52, `v1.1.0 simple phone`) carried slices 1a and 1b. Pages: merge commit 385c37f. Service worker cache: tour-timer-v6. Editor contents checked against the repo before deploying: Api.gs and Code.gs replaced from 385c37f, Core.gs already identical.

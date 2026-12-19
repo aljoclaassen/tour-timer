@@ -301,3 +301,7 @@ label.btn { cursor: pointer; }
 .tv-call .tv-guide { flex-direction: column; margin: 0; text-align: center; gap: .8cqw; }
 .tv-call .tv-circle { width: 8cqw; height: 8cqw; }
 .tv-call .tv-initial { font-size: 4cqw; }
+/* Media panel switched off on the admin page: the timer panel takes the whole width */
+.tv[data-nomedia] .tv-body { grid-template-columns: 0% 100% !important; }
+.tv[data-nomedia] .tv-media { opacity: 0; visibility: hidden; padding-right: 0; }
+.check { display: flex; gap: var(--sp-2); align-items: center; }

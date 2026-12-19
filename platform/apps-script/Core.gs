@@ -62,7 +62,8 @@ const newId = p => `${p}${DEVICE_TAG}${Date.now().toString(36)}${++uid}`;
 function freshServer(settings) {
   const st = settings || {};
   return { settings: { tourTimes: [...(st.tourTimes || CONFIG.tourTimes)], joinWindowMin: st.joinWindowMin || CONFIG.joinWindowMin,
-    reportEmail: st.reportEmail || CONFIG.reportEmail, autoSendTime: st.autoSendTime || CONFIG.autoSendTime },
+    reportEmail: st.reportEmail || CONFIG.reportEmail, autoSendTime: st.autoSendTime || CONFIG.autoSendTime,
+    showMedia: !!st.showMedia, showPhotos: !!st.showPhotos },
     tours: [], changes: [], closedDays: {}, orders: {}, patterns: {} };
 }
 
