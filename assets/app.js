@@ -67,11 +67,16 @@ function tvGuideBadge(s, date, slot, t, force) {
   const a = slotTour(s, date, slot);
   return a && a.guideId ? `<div class="tv-guide">${guideCircle(a.guideId)}<span class="t-l">${esc(guideName(a.guideId))}</span></div>` : '';
 }
-const TV_BANNERS = { hourly: 'Tours leave every hour, on the half hour', half: 'Tours leave every half hour', busy: 'Tours are leaving often today, please ask a guide' };
+const TV_BANNERS = { hourly: 'Tours leave every hour, on the half hour', follow: 'Tours leave every hour', half: 'Tours leave every half hour',
+  busy: 'Tours are moving quickly. Ask a guide when the next tour is, and keep an eye on the timer' };
 function applyTvLook() {
   const tv = document.getElementById('tv');
-  tv.dataset.tv = tvLook.theme;
-  tv.toggleAttribute('data-bright', tvLook.bright);
+  // Order: the TV link (?theme=, ?bright=), then the look chosen on the phone, then config.js.
+  const st = server.settings || {};
+  const theme = params.get('theme') || st.tvTheme || CONFIG.tvTheme;
+  const bright = params.has('bright') ? params.get('bright') === '1' : st.tvTheme ? !!st.tvBright : !!CONFIG.tvBright;
+  tv.dataset.tv = theme === 'dark' ? 'dark' : 'light';
+  tv.toggleAttribute('data-bright', bright);
 }
 
 // The frame is built once so the media and ticker keep running while the timer text updates every second.
@@ -151,12 +156,16 @@ function renderTV() {
     main = `<p class="t-s tv-eyebrow">Next tour</p><p class="t-xl num">${st.next}</p>
       ${guides(st.next) ? `<p class="t-l">With ${guides(st.next)}</p>` : ''}
       <p class="t-l">Starts in <span class="num tv-accent">${fmtCountdown(left)}</span></p>${meter}${tvGuideBadge(s, st.date, st.next, t, false)}`;
+  } else if (currentPattern(s, st.date) === 'busy' && t < at(st.date, CONFIG.latestTour)) {
+    main = `<p class="t-s tv-eyebrow">Next tour</p><p class="t-l">Tours are leaving often today.</p>
+      <p class="t-l">Please ask a guide when the next tour leaves.</p>`;
   } else {
     main = `<p class="t-s tv-eyebrow">No more tours today</p><p class="t-l">Thank you for visiting.</p>
       <p class="t-l">First tour tomorrow at <span class="tv-accent num">${st.slots[0] || ''}</span></p>`;
   }
   const extra = st.extra ? `<p class="t-s tv-extra">An extra tour leaves at <span class="tv-accent num">${fmtTime(st.extra.plannedAt)}</span> with ${esc(guideName(st.extra.guideId))}. Ask a guide.</p>` : '';
   tv.dataset.s = layout;
+  applyTvLook();
   tv.toggleAttribute('data-nomedia', !tvShows('showMedia'));
   document.getElementById('tv-clock').textContent = fmtTime(t);
   document.getElementById('tv-main').innerHTML = main + extra;

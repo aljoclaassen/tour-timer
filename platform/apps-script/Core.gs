@@ -63,7 +63,7 @@ function freshServer(settings) {
   const st = settings || {};
   return { settings: { tourTimes: [...(st.tourTimes || CONFIG.tourTimes)], joinWindowMin: st.joinWindowMin || CONFIG.joinWindowMin,
     reportEmail: st.reportEmail || CONFIG.reportEmail, autoSendTime: st.autoSendTime || CONFIG.autoSendTime,
-    showMedia: !!st.showMedia, showPhotos: !!st.showPhotos },
+    showMedia: !!st.showMedia, showPhotos: !!st.showPhotos, tvTheme: st.tvTheme || '', tvBright: !!st.tvBright },
     tours: [], changes: [], closedDays: {}, orders: {}, patterns: {} };
 }
 
@@ -234,6 +234,7 @@ function applyOp(s, op, syncedAt) {
       log('Set tour pattern', `${PATTERNS[op.pattern]} from ${fmtTime(op.ts)}`);
       return;
     }
+    case 'look': s.look = { theme: op.theme, bright: !!op.bright, ts: op.ts }; log('Changed TV look', `${op.theme === 'dark' ? 'Dark' : 'Light'}${op.bright ? ', bright' : ''}`); return;
     case 'mode': log('Switched phone', `This phone is now the ${CONFIG.points[op.mode].toLowerCase()}`); return;
     case 'settings': log('Changed settings', op.detail); return;
     case 'closeDay':
@@ -244,7 +245,7 @@ function applyOp(s, op, syncedAt) {
 
 // ---------- tour patterns ----------
 // The day's pattern decides which tour times exist. A change applies from the moment it is made, so times already past keep the earlier pattern.
-const PATTERNS = { hourly: 'Hourly, on the half hour', half: 'Every half hour', busy: 'Custom / busy' };
+const PATTERNS = { hourly: 'Hourly, on the half hour', follow: 'Hourly from the last tour', half: 'Every half hour', busy: 'Custom / busy' };
 function patternTimes(pattern) {
   if (pattern === 'busy') return [];
   const step = pattern === 'half' ? 30 : 60, toMin = hm => { const [h, m] = hm.split(':').map(Number); return h * 60 + m; };
@@ -256,8 +257,16 @@ function dayTimes(s, date) {
   const base = sortTimes(s.settings.tourTimes), list = s.patterns[date], out = new Set();
   if (!list || !list.length) base.forEach(t => out.add(t));
   else {
-    const segs = [{ from: '00:00', times: base }].concat(list.map(p => ({ from: fmtTime(p.ts), times: patternTimes(p.pattern) })));
-    segs.forEach((g, i) => { const to = i + 1 < segs.length ? segs[i + 1].from : '24:00'; g.times.filter(t => t >= g.from && t < to).forEach(t => out.add(t)); });
+    const toMin = hm => { const [h, m] = hm.split(':').map(Number); return h * 60 + m; };
+    const segs2 = [{ from: '00:00', times: base }].concat(list.map(p => ({ from: fmtTime(p.ts), times: patternTimes(p.pattern), follow: p.pattern === 'follow' })));
+    segs2.forEach((g, i) => {
+      const to = i + 1 < segs2.length ? segs2[i + 1].from : '24:00';
+      // "Hourly from the last tour": once a tour sits in this stretch, the next times run an hour after the latest one.
+      const inSeg = g.follow ? s.tours.filter(x => x.date === date && x.slot && x.slot >= g.from && x.slot < to).map(x => x.slot).sort() : [];
+      if (!inSeg.length) { g.times.filter(t => t >= g.from && t < to).forEach(t => out.add(t)); return; }
+      g.times.filter(t => t >= g.from && t < inSeg[0]).forEach(t => out.add(t));
+      for (let m = toMin(inSeg[inSeg.length - 1]) + 60; m <= toMin(CONFIG.patternLast) && m < toMin(to); m += 60) out.add(`${pad(Math.floor(m / 60))}:${pad(m % 60)}`);
+    });
   }
   // A time a tour was moved away from is dropped, unless another tour now sits there.
   const today = s.tours.filter(x => x.date === date);

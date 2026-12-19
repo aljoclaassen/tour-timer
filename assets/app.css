@@ -267,7 +267,7 @@ body[data-page="phone"] { padding-block: var(--sp-3) var(--sp-6); }
 
 /* Simple phone (simple.html) */
 .sp-pats, .sp-names { display: grid; gap: var(--sp-2); }
-.sp-pats { grid-template-columns: repeat(3, 1fr); }
+.sp-pats { grid-template-columns: repeat(2, 1fr); }
 .sp-names { grid-template-columns: repeat(2, 1fr); }
 .sp-pats .btn, .sp-name { min-height: 56px; }
 .sp-name { justify-content: flex-start; gap: var(--sp-3); }
@@ -305,3 +305,7 @@ label.btn { cursor: pointer; }
 .tv[data-nomedia] .tv-body { grid-template-columns: 0% 100% !important; }
 .tv[data-nomedia] .tv-media { opacity: 0; visibility: hidden; padding-right: 0; }
 .check { display: flex; gap: var(--sp-2); align-items: center; }
+.sp-look { margin-top: var(--sp-4); border-top: 1px solid var(--line); padding-top: var(--sp-3); }
+.sp-look summary { cursor: pointer; font-weight: 600; margin-bottom: var(--sp-2); }
+/* Long banners wrap onto a second line instead of being cut off */
+.tv-ticker { white-space: normal !important; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }

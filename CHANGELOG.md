@@ -7,7 +7,11 @@ Newest first. Versions follow SemVer. Each entry records the live Apps Script de
 - Guide initial circles on the TV use Cango brand colours only: black with mustard, ink with white, slate with white.
 - New: two switches in the admin page's Settings tab, "Show the media panel" and "Show guide photos and initial circles". Both start off, so the TV shows only the timer and the bottom strip. Kept in the Settings tab as `showMedia` and `showPhotos` (Yes/No); the rows add themselves on the first save. `tv.html?media=1` shows both on one screen only, for testing before guests see them.
 - Guides need no code for this build: the simple phone never asks for one, so the Code column of the Guides tab can stay empty.
-- `tests/media.test.js` now has 16 checks. Service worker cache: tour-timer-v8.
+- `tests/media.test.js` now has 16 checks.
+- New on the phone: "TV screen" at the bottom (tap to open): Light, Dark and Bright on or off. The choice is saved like any other change (works without signal) and kept in the Settings tab (`tvTheme`, `tvBright`), so it lasts from day to day. A TV link with `?theme=` or `?bright=` still wins on that one TV. New change type `look`.
+- New pattern on the phone: "Hourly from the last tour". The next times run an hour after the latest tour set that day (10:30 moved to 10:45 makes the next 11:45). "Hourly, on the half hour" is unchanged (the next stays 11:30). Both are kept so the guides can try them.
+- Custom / busy: the TV strip now reads "Tours are moving quickly. Ask a guide when the next tour is, and keep an eye on the timer", and before a time is set the TV says to ask a guide instead of "No more tours today". Long strip messages wrap onto a second line.
+- Tests: patterns 22, simple phone 12, media 16. Service worker cache: tour-timer-v9.
 
 ## [1.2.0] - 2026-12-19
 Apps Script deployment: version 5 (19 December 2026, 12:32), same deployment and web address. Version 4 (18 December 2026, 22:52, `v1.1.0 simple phone`) carried slices 1a and 1b. Pages: merge commit 385c37f. Service worker cache: tour-timer-v6. Editor contents checked against the repo before deploying: Api.gs and Code.gs replaced from 385c37f, Core.gs already identical.

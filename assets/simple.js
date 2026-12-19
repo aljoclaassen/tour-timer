@@ -2,7 +2,7 @@
    Loaded by simple.html before app.js. It reuses app.js for syncing and saving (dispatch, queue, phoneState), so it works without signal.
    No codes: tapping a name is all it takes, and the change log records the name tapped. */
 
-const sp = { guide: null, slot: null, guests: '' };   // the last name tapped, a time chosen before anyone is on the tour, and the optional guest count
+const sp = { guide: null, slot: null, guests: '', lookOpen: false };   // the last name tapped, a time chosen before anyone is on the tour, and the optional guest count
 
 function renderSimple(el) {
   const s = phoneState(), t = now(), date = dayKey(t), v = simpleView(s, date, t), pat = currentPattern(s, date);
@@ -13,7 +13,7 @@ function renderSimple(el) {
   el.innerHTML = `<div class="ph-head"><h2>Tour timer</h2>${netPill()}</div>${envTag()}
     <p class="small muted">${fmtDate(date)} · <span class="num">${fmtTime(t)}</span></p>
     <div class="stack"><span class="small" id="sp-pat-lbl"><strong>Tours today</strong></span>
-      <div class="sp-pats" role="group" aria-labelledby="sp-pat-lbl">${['hourly', 'half', 'busy'].map(patBtn).join('')}</div></div>
+      <div class="sp-pats" role="group" aria-labelledby="sp-pat-lbl">${['hourly', 'follow', 'half', 'busy'].map(patBtn).join('')}</div></div>
     <div class="sp-next" aria-live="polite">
       <span class="small muted">Next tour</span>
       <span class="sp-time num" id="sp-time-show">${slot || '--:--'}</span>
@@ -27,7 +27,17 @@ function renderSimple(el) {
     ${v.tour ? '' : '<p class="hint">Tap a name first. Then Start now is ready.</p>'}
     <div class="field"><label for="sp-time">Change the time</label>
       <div class="row-flex"><input id="sp-time" type="time" value="${slot || ''}"><button type="button" class="btn" id="sp-settime" data-sact="settime">Set time</button></div>
-      <span class="hint">Latest possible: ${CONFIG.latestTour}.</span></div>`;
+      <span class="hint">Latest possible: ${CONFIG.latestTour}.</span></div>
+    ${lookHtml(s)}`;
+}
+// TV screen look, tucked away at the bottom so it is not tapped by accident. Saved like any other change, so it works without signal.
+function lookHtml(s) {
+  const st = s.settings || {}, cur = s.look || { theme: st.tvTheme || CONFIG.tvTheme, bright: st.tvTheme ? !!st.tvBright : !!CONFIG.tvBright };
+  const b = (id, label, on, theme, bright) => `<button type="button" class="btn small" id="${id}" data-sact="look" data-theme="${theme}" data-bright="${bright}" aria-pressed="${on}">${label}</button>`;
+  return `<details class="sp-look"${sp.lookOpen ? ' open' : ''}><summary>TV screen</summary>
+    <div class="row-flex">${b('sp-look-light', 'Light', cur.theme !== 'dark', 'light', cur.bright)}${b('sp-look-dark', 'Dark', cur.theme === 'dark', 'dark', cur.bright)}
+      ${b('sp-look-bright', cur.bright ? 'Bright: on' : 'Bright: off', cur.bright, cur.theme === 'dark' ? 'dark' : 'light', !cur.bright)}</div>
+    <span class="hint">Changes the TV within a minute. Bright makes the type heavier for sun or glare.</span></details>`;
 }
 
 document.addEventListener('input', e => { if (e.target.id === 'sp-guests') sp.guests = e.target.value; });
@@ -37,6 +47,7 @@ document.addEventListener('click', e => {
   if (!b || typeof renderSimple !== 'function') return;
   const s = phoneState(), t = now(), date = dayKey(t), v = simpleView(s, date, t), act = b.dataset.sact;
   const actor = (v.tour && v.tour.guideId) || sp.guide || 'admin';
+  if (act === 'look') { sp.lookOpen = true; dispatch({ type: 'look', actor: sp.guide || 'admin', theme: b.dataset.theme, bright: b.dataset.bright === 'true' }); toast('TV look saved. The TV changes within a minute.'); return; }
   if (act === 'pattern') { dispatch({ type: 'pattern', actor: sp.guide || 'admin', date, pattern: b.dataset.v }); return; }
   if (act === 'guide') {
     const id = b.dataset.v; sp.guide = id;

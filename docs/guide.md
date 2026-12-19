@@ -236,13 +236,15 @@ Each answer follows the six parts from the SOP.
 
 **What would change the answer.** If tours need to be tied to a person reliably (for pay or disputes), codes come back.
 
-### Can I change the TV's look (light or dark) from the admin page?
-**One-line answer.** Not yet. The TV link sets it: add `?theme=dark` to the TV address, and `&bright=1` for a sunny spot. The phones follow the phone's own light or dark setting.
+### How do I change the TV's look (light, dark or bright)?
+**One-line answer.** On the phone: open "TV screen" at the bottom and tap Light, Dark or Bright. The TV changes within a minute and keeps that look on later days.
 
-**What would change the answer.** A setting in the admin page's Settings tab, which would let you change it without touching the TV.
+**Why the phone, and why tucked away.** Guides are at the TV and see the glare; the section is closed by default so it is not tapped by accident.
+
+**Other ways.** `?theme=dark` and `&bright=1` on one TV's link override the phone for that TV; `tvTheme` in `config.js` is the starting look before anyone chooses one.
 
 ### If I move a tour to another time, does the pattern move with it?
-**One-line answer.** No. The moved tour gets the new time and the old time is dropped for that day, but the pattern keeps its own times (on hourly, 10:30 moved to 10:45 means the next one is still 11:30).
+**One-line answer.** It depends which hourly button is chosen. "Hourly, on the half hour" keeps its own times. "Hourly from the last tour" runs an hour after the latest tour set. In the rest of this answer, "the pattern" means the first one. For the first one: no. The moved tour gets the new time and the old time is dropped for that day, but the pattern keeps its own times (on hourly, 10:30 moved to 10:45 means the next one is still 11:30).
 
 **Everyday picture.** A bus timetable: one bus running late doesn't change the times of the buses after it.
 

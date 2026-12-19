@@ -19,6 +19,8 @@ const SETTING_NOTES = {
   adminCode: 'Code for the admin page and phone overrides. 6 or more characters. Keep it private.',
   phoneKey: 'Secret part of the phone links. Use the menu to make a new one if a phone is lost.',
   salt: 'Used to protect guide codes on the phones. Do not change.',
+  tvTheme: 'TV look: light or dark. Changed from the phone (TV screen).',
+  tvBright: 'Yes makes the TV type heavier for sun or glare. Changed from the phone (TV screen).',
   showMedia: 'Yes shows the media panel (slides) on the TV; No hides it. The admin page can change this.',
   showPhotos: 'Yes shows guide photos or initial circles on the TV; No hides them. The admin page can change this.',
   pagesUrl: 'Address of the pages on GitHub Pages, for example https://yourname.github.io/tour-timer',
@@ -69,6 +71,7 @@ function sheetStore() {
         autoSendTime: asText(map.autoSendTime || CONFIG.autoSendTime), reportEmail: String(map.reportEmail || '').trim(),
         adminCode: String(map.adminCode || '').trim(), phoneKey: String(map.phoneKey || '').trim(), salt: String(map.salt || '').trim(),
         pagesUrl: String(map.pagesUrl || '').trim().replace(/\/+$/, ''),
+        tvTheme: ['light', 'dark'].includes(String(map.tvTheme || '').trim()) ? String(map.tvTheme).trim() : '', tvBright: String(map.tvBright || 'No').trim().toLowerCase() === 'yes',
         showMedia: String(map.showMedia || 'No').trim().toLowerCase() === 'yes', showPhotos: String(map.showPhotos || 'No').trim().toLowerCase() === 'yes',
       };
       return settingsMemo;
@@ -117,6 +120,12 @@ function sheetStore() {
       try { return fn(); } finally { lock.releaseLock(); }
     },
     // ---- TV messages, slides and guide photos (Promo tab columns A to F, Guides tab column E) ----
+    saveLook(theme, bright) {
+      const sh = tab('settings'), rows = sh.getDataRange().getValues();
+      const set = (key, value) => { const i = rows.findIndex(r => String(r[0]).trim() === key); if (i > 0) sh.getRange(i + 1, 2).setValue(value); else sh.appendRow([key, value, SETTING_NOTES[key] || '']); };
+      set('tvTheme', theme); set('tvBright', bright ? 'Yes' : 'No');
+      settingsMemo = null;
+    },
     promoRows() {
       const sh = tab('promo');
       if (!sh || sh.getLastRow() < 2) return [];

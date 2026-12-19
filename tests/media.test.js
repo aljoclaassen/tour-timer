@@ -172,9 +172,9 @@ async function main() {
     assert.strictEqual(mediaCalls, before, 'pictures were fetched again with no change');
     await context.close(); });
   reset(); addOps('busy');
-  await test('TV: Custom / busy shows the "please ask a guide" banner', async () => {
+  await test('TV: Custom / busy shows the "moving quickly" banner', async () => {
     const { context, p } = await tvOpen('09:50');
-    assert.strictEqual((await p.textContent('#tv-ticker')).trim(), 'Tours are leaving often today, please ask a guide');
+    assert.strictEqual((await p.textContent('#tv-ticker')).trim(), 'Tours are moving quickly. Ask a guide when the next tour is, and keep an eye on the timer');
     await context.close(); });
   reset(); addOps('half');
   await test('TV: the old placeholder text is gone from the live TV', async () => {
