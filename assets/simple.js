@@ -13,7 +13,7 @@ function renderSimple(el) {
   el.innerHTML = `<div class="ph-head"><h2>Tour timer</h2>${netPill()}</div>${envTag()}
     <p class="small muted">${fmtDate(date)} · <span class="num">${fmtTime(t)}</span></p>
     <div class="stack"><span class="small" id="sp-pat-lbl"><strong>Tours today</strong></span>
-      <div class="sp-pats" role="group" aria-labelledby="sp-pat-lbl">${['hourly', 'follow', 'half', 'busy'].map(patBtn).join('')}</div></div>
+      <div class="sp-pats" role="group" aria-labelledby="sp-pat-lbl">${['hourly', 'half', 'busy'].map(patBtn).join('')}</div></div>
     <div class="sp-next" aria-live="polite">
       <span class="small muted">Next tour</span>
       <span class="sp-time num" id="sp-time-show">${slot || '--:--'}</span>

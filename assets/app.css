@@ -267,7 +267,7 @@ body[data-page="phone"] { padding-block: var(--sp-3) var(--sp-6); }
 
 /* Simple phone (simple.html) */
 .sp-pats, .sp-names { display: grid; gap: var(--sp-2); }
-.sp-pats { grid-template-columns: repeat(2, 1fr); }
+.sp-pats { grid-template-columns: repeat(3, 1fr); }
 .sp-names { grid-template-columns: repeat(2, 1fr); }
 .sp-pats .btn, .sp-name { min-height: 56px; }
 .sp-name { justify-content: flex-start; gap: var(--sp-3); }

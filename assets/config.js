@@ -12,6 +12,12 @@ Object.assign(CONFIG, {
   approachMin: 15,            // the TV enlarges the timer and shrinks the media this long before a tour
   slideSec: 8,                // each media slide shows this long
   guidePhotoMin: 5,           // the TV shows the next guide's photo or initial this long before a tour
+  tvBanners: {                // the bottom strip of the TV, for each tour choice on the phone
+    hourly: 'Tours leave every hour, on the half hour',
+    half: 'Tours leave every half hour',
+    busy: 'Tours are moving quickly. Ask a guide when the next tour is, and keep an eye on the timer',
+    varying: 'Tour times may change at short notice today. Keep an eye on the timer and ask a guide',   // shown when a tour is set outside the pattern
+  },
   tickerSec: 8,               // each ticker message shows this long
   tickerMessages: ['Please stay on the paths and follow your guide'],   // used only until the Promo tab loads
   tvRefreshSec: 20,           // how often the TV asks for updates

@@ -56,13 +56,9 @@ test('moving the hourly 10:30 tour to 10:45 removes 10:30, so the TV and phone b
     { uid: 'r2xxxxxx', type: 'retime', ts: ms('10:06'), actor: 'g1', day, tourId: 'c2', slot: '10:45', seq: 3 }], null);
   const times = [...T.dayTimes(s, day)]; assert.ok(!times.includes('10:30') && times.includes('10:45') && times.includes('11:30'));
   assert.strictEqual(T.tvStatus(s, ms('10:10')).next, '10:45'); });
-test('Hourly from the last tour: no tour yet shows the hourly half-hour times', () => {
-  const s = T.buildState([patternOp('follow', '07:00', 1)], null); assert.ok([...T.dayTimes(s, day)].includes('10:30')); });
-test('Hourly from the last tour: moving 10:30 to 10:45 makes the next one 11:45, not 11:30', () => {
-  const s = T.buildState([patternOp('follow', '07:00', 1), { uid: 'c3xxxxxx', type: 'claim', ts: ms('10:05'), actor: 'g1', day, date: day, slot: '10:30', tourId: 'c3', seq: 2 },
-    { uid: 'r3xxxxxx', type: 'retime', ts: ms('10:06'), actor: 'g1', day, tourId: 'c3', slot: '10:45', seq: 3 }], null);
-  const times = [...T.dayTimes(s, day)]; assert.ok(times.includes('11:45') && !times.includes('11:30') && !times.includes('10:30'), times.join(' '));
-  assert.ok(times.includes('15:45') && !times.includes('16:45')); });
+test('the pattern-only times leave out a time set by hand', () => {
+  const s = T.buildState([patternOp('hourly', '07:00', 1), { uid: 'c4xxxxxx', type: 'claim', ts: ms('10:05'), actor: 'g1', day, date: day, slot: '10:45', tourId: 'c4', seq: 2 }], null);
+  assert.ok(!T.dayTimes(s, day, false).includes('10:45') && T.dayTimes(s, day).includes('10:45')); });
 test('a TV look change from the phone is accepted, and a made-up look is refused', () => {
   assert.strictEqual(send({ type: 'look', theme: 'dark', bright: true }), '');
   assert.ok(send({ type: 'look', theme: 'pink' }) !== ''); });

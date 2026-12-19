@@ -245,7 +245,7 @@ function applyOp(s, op, syncedAt) {
 
 // ---------- tour patterns ----------
 // The day's pattern decides which tour times exist. A change applies from the moment it is made, so times already past keep the earlier pattern.
-const PATTERNS = { hourly: 'Hourly, on the half hour', follow: 'Hourly from the last tour', half: 'Every half hour', busy: 'Custom / busy' };
+const PATTERNS = { hourly: 'Hourly, on the half hour', half: 'Every half hour', busy: 'Custom / busy' };
 function patternTimes(pattern) {
   if (pattern === 'busy') return [];
   const step = pattern === 'half' ? 30 : 60, toMin = hm => { const [h, m] = hm.split(':').map(Number); return h * 60 + m; };
@@ -253,21 +253,15 @@ function patternTimes(pattern) {
   for (let m = toMin(CONFIG.patternFirst); m <= toMin(CONFIG.patternLast); m += step) out.push(`${pad(Math.floor(m / 60))}:${pad(m % 60)}`);
   return out;
 }
-function dayTimes(s, date) {
+// withTours false gives the pattern's own times only (no times set by hand), for the TV banner.
+function dayTimes(s, date, withTours = true) {
   const base = sortTimes(s.settings.tourTimes), list = s.patterns[date], out = new Set();
   if (!list || !list.length) base.forEach(t => out.add(t));
   else {
-    const toMin = hm => { const [h, m] = hm.split(':').map(Number); return h * 60 + m; };
-    const segs2 = [{ from: '00:00', times: base }].concat(list.map(p => ({ from: fmtTime(p.ts), times: patternTimes(p.pattern), follow: p.pattern === 'follow' })));
-    segs2.forEach((g, i) => {
-      const to = i + 1 < segs2.length ? segs2[i + 1].from : '24:00';
-      // "Hourly from the last tour": once a tour sits in this stretch, the next times run an hour after the latest one.
-      const inSeg = g.follow ? s.tours.filter(x => x.date === date && x.slot && x.slot >= g.from && x.slot < to).map(x => x.slot).sort() : [];
-      if (!inSeg.length) { g.times.filter(t => t >= g.from && t < to).forEach(t => out.add(t)); return; }
-      g.times.filter(t => t >= g.from && t < inSeg[0]).forEach(t => out.add(t));
-      for (let m = toMin(inSeg[inSeg.length - 1]) + 60; m <= toMin(CONFIG.patternLast) && m < toMin(to); m += 60) out.add(`${pad(Math.floor(m / 60))}:${pad(m % 60)}`);
-    });
+    const segs = [{ from: '00:00', times: base }].concat(list.map(p => ({ from: fmtTime(p.ts), times: patternTimes(p.pattern) })));
+    segs.forEach((g, i) => { const to = i + 1 < segs.length ? segs[i + 1].from : '24:00'; g.times.filter(t => t >= g.from && t < to).forEach(t => out.add(t)); });
   }
+  if (!withTours) return sortTimes([...out]);
   // A time a tour was moved away from is dropped, unless another tour now sits there.
   const today = s.tours.filter(x => x.date === date);
   today.forEach(x => (x.movedFrom || []).forEach(m => { if (!today.some(y => y.slot === m)) out.delete(m); }));

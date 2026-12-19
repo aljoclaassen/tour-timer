@@ -236,6 +236,11 @@ Each answer follows the six parts from the SOP.
 
 **What would change the answer.** If tours need to be tied to a person reliably (for pay or disputes), codes come back.
 
+### How do I change the words in the TV strip?
+**One-line answer.** In `assets/config.js` on GitHub, the `tvBanners` lines: one for each tour choice, plus `varying` for when a tour is set outside the pattern. Change the words between the quote marks, commit, and bump the cache name in `sw.js`.
+
+**Why there.** The wording rarely changes and is guest-facing, so it goes through a commit (a record of who changed it and when) rather than a button anyone can press. Guest-facing wording needs Anneke's approval.
+
 ### How do I change the TV's look (light, dark or bright)?
 **One-line answer.** On the phone: open "TV screen" at the bottom and tap Light, Dark or Bright. The TV changes within a minute and keeps that look on later days.
 
@@ -244,7 +249,7 @@ Each answer follows the six parts from the SOP.
 **Other ways.** `?theme=dark` and `&bright=1` on one TV's link override the phone for that TV; `tvTheme` in `config.js` is the starting look before anyone chooses one.
 
 ### If I move a tour to another time, does the pattern move with it?
-**One-line answer.** It depends which hourly button is chosen. "Hourly, on the half hour" keeps its own times. "Hourly from the last tour" runs an hour after the latest tour set. In the rest of this answer, "the pattern" means the first one. For the first one: no. The moved tour gets the new time and the old time is dropped for that day, but the pattern keeps its own times (on hourly, 10:30 moved to 10:45 means the next one is still 11:30).
+**One-line answer.** No, and the guides confirmed that is how tours really run: after a busy spell they fall back into the pattern. While a tour is at a time outside the pattern (until an hour after it left), the TV strip says times may change at short notice, instead of naming the pattern. The moved tour gets the new time and the old time is dropped for that day, but the pattern keeps its own times (on hourly, 10:30 moved to 10:45 means the next one is still 11:30).
 
 **Everyday picture.** A bus timetable: one bus running late doesn't change the times of the buses after it.
 

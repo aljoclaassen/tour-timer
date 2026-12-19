@@ -67,8 +67,16 @@ function tvGuideBadge(s, date, slot, t, force) {
   const a = slotTour(s, date, slot);
   return a && a.guideId ? `<div class="tv-guide">${guideCircle(a.guideId)}<span class="t-l">${esc(guideName(a.guideId))}</span></div>` : '';
 }
-const TV_BANNERS = { hourly: 'Tours leave every hour, on the half hour', follow: 'Tours leave every hour', half: 'Tours leave every half hour',
-  busy: 'Tours are moving quickly. Ask a guide when the next tour is, and keep an eye on the timer' };
+// The wording comes from config.js (tvBanners), so it can be changed without touching the code.
+const TV_BANNERS = Object.assign({ hourly: 'Tours leave every hour, on the half hour', half: 'Tours leave every half hour',
+  busy: 'Tours are moving quickly. Ask a guide when the next tour is, and keep an eye on the timer',
+  varying: 'Tour times may change at short notice today. Keep an eye on the timer and ask a guide' }, CONFIG.tvBanners || {});
+// Times are "varying" from the moment a tour is set at a time the pattern does not have, until an hour after it left (or was due).
+// After that the strip goes back to the pattern's wording, as the tours do.
+function tvTimesVary(s, date, st, t) {
+  const own = dayTimes(s, date, false);
+  return s.tours.some(x => x.date === date && x.slot && !own.includes(x.slot) && t - (x.start || at(date, x.slot)) < 60 * MIN);
+}
 function applyTvLook() {
   const tv = document.getElementById('tv');
   // Order: the TV link (?theme=, ?bright=), then the look chosen on the phone, then config.js.
@@ -116,7 +124,7 @@ function renderTVMedia() {
 function renderTicker(st) {
   // The day's message takes over the strip while there is one; otherwise it shows the banner for the pattern chosen on the phone.
   const pat = currentPattern(server, st.date);
-  const banner = TV_BANNERS[pat] || `Daily tours: ${st.slots.join(' · ')}`;
+  const banner = pat === 'busy' ? TV_BANNERS.busy : pat && tvTimesVary(server, st.date, st, now()) ? TV_BANNERS.varying : TV_BANNERS[pat] || `Daily tours: ${st.slots.join(' · ')}`;
   const msgs = tvPromo.length ? tvPromo : [banner];
   const i = rotation(msgs.length, CONFIG.tickerSec), text = msgs[i];
   if (i === tvLast.tick && text === tvLast.ticker) return;

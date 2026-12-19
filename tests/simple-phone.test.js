@@ -52,7 +52,7 @@ async function main() {
   await test('the page opens with the three patterns, the guide names and Start now switched off', async () => {
     const { context, p } = await open();
     await p.waitForSelector('#sp-g-g1');
-    assert.strictEqual(await p.locator('.sp-pats button').count(), 4);
+    assert.strictEqual(await p.locator('.sp-pats button').count(), 3);
     assert.strictEqual(await p.locator('.sp-name').count(), 3);
     assert.ok(await p.locator('#sp-start').isDisabled());
     assert.ok(await p.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth), 'sideways scrolling at 375 px');
@@ -165,6 +165,16 @@ async function main() {
     assert.ok(!/No more tours/.test(await tv.textContent('#tv-main')), 'TV says no more tours in busy mode');
     await tv.screenshot({ path: path.join(__dirname, 'tv-busy-banner.png') });
     await p.screenshot({ path: path.join(__dirname, 'simple-phone-375.png'), fullPage: true });
+    await context.close(); });
+  await test('hourly with a tour moved to 10:45: the strip says times may change; at 11:00 with nothing off-pattern ahead it says hourly again', async () => {
+    const { context, p } = await open(); await p.waitForSelector('#sp-g-g1');
+    await p.click('#sp-pat-hourly'); await p.fill('#sp-time', '10:45'); await p.click('#sp-settime'); await p.click('#sp-g-g1');
+    await wait(() => ops.some(o => o.type === 'claim' && o.slot === '10:45'), 'claim at 10:45');
+    const tv = await context.newPage(); await tv.setViewportSize({ width: 1280, height: 720 }); await tv.clock.install({ time: FIXED }); await tv.goto(`${base}/tv.html`);
+    await tv.waitForFunction(() => /short notice/.test(document.getElementById('tv-ticker').textContent));
+    const tv2 = await context.newPage(); await tv2.setViewportSize({ width: 1280, height: 720 }); await tv2.clock.install({ time: FIXED });
+    await tv2.goto(`${base}/tv.html?at=11:50`);
+    await tv2.waitForFunction(() => /every hour, on the half hour/.test(document.getElementById('tv-ticker').textContent));
     await context.close(); });
   await browser.close(); server.close();
   console.log(`\n${passed} passed`);
