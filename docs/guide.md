@@ -257,6 +257,13 @@ Each answer follows the six parts from the SOP.
 
 **What would change the answer.** If tours should run an hour after the last one that left, the pattern would restart from the moved time.
 
+### Why did the phone say a time was already used?
+**One-line answer.** Another tour today holds that time. Since 19 December a tour that left more than 15 minutes early gives its time back, so this only happens when a tour is still waiting at that time or left at about that time. The phone now names whose tour it is.
+
+**Everyday picture.** A reserved table: if the party left an hour before their booking, the table is free again; if they are sitting at it, it is not.
+
+**What to do.** Change the other tour's time first, or pick a different time.
+
 ## 5. Common jobs
 
 | Job | How |

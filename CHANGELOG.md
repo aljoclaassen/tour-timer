@@ -2,6 +2,10 @@
 
 Newest first. Versions follow SemVer. Each entry records the live Apps Script deployment version.
 
+## Unreleased
+- Fixed: a tour that left more than 15 minutes before its booked time kept that time, so the time could not be used again ("That time is already used"). Found live: a tour moved to 15:30 and started at 14:41 blocked 15:30 for the next tour. Now a tour that leaves that early gives its time back (`holdsSlot` in `core.js`/`Core.gs`, using `startGraceMin`); a tour that leaves on time keeps it. Two regression tests (`tests/patterns.test.js`, 23 checks).
+- The phone now says whose tour holds a time when it refuses one. Service worker cache: tour-timer-v11.
+
 ## [1.4.0] - 2026-12-19
 Apps Script deployment: version 7 (19 December 2026, 14:03, `v1.4.0 strip takes turns`), same deployment and web address. Pages: commit 692ea57. Service worker cache: tour-timer-v10. Api.gs and Code.gs loaded from 692ea57 and checked identical; Core.gs unchanged.
 - The TV strip now takes turns instead of being taken over: the tour line (pattern, busy or "times may change"), then "Please stay on the paths and follow your guide" every time, then the admin messages in order. Each turn is 8 seconds (`tickerSec`).

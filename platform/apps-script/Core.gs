@@ -99,7 +99,7 @@ function applyOp(s, op, syncedAt) {
     kind: 'public', startFrom: 'start', walkIns: false, splitId: null, splitLabel: '', splitColour: 0, plannedAt: null };
   switch (op.type) {
     case 'claim': {
-      const taken = s.tours.find(t => t.date === op.date && t.slot === op.slot);
+      const taken = slotTour(s, op.date, op.slot);
       if (taken) { log('Not applied', `The ${op.slot} tour was already taken by ${guideName(taken.guideId)}`); return; }
       s.tours.push({ ...blank, id: op.tourId, date: op.date, slot: op.slot, type: 'Scheduled', guideId: op.actor, claimedAt: op.ts,
         plannedAt: at(op.date, op.slot), walkIns: true, status: 'gathering' });
@@ -221,7 +221,7 @@ function applyOp(s, op, syncedAt) {
       const t = find(op.tourId);
       if (!t || t.status !== 'gathering' || !t.slot) { log('Not applied', 'Tour had already left'); return; }
       if (t.slot === op.slot) return;
-      if (s.tours.some(x => x !== t && x.date === t.date && x.slot === op.slot)) { log('Not applied', `The ${op.slot} tour was already taken`); return; }
+      if (s.tours.some(x => x !== t && holdsSlot(x, t.date, op.slot))) { log('Not applied', `The ${op.slot} tour was already taken`); return; }
       const old = t.slot; t.slot = op.slot; t.plannedAt = at(t.date, op.slot);
       t.movedFrom = [...(t.movedFrom || []), old];   // the old time is no longer a tour time today
       log('Changed tour time', `${old} → ${op.slot}`);
@@ -266,7 +266,7 @@ function dayTimes(s, date, withTours = true) {
   const today = s.tours.filter(x => x.date === date);
   today.forEach(x => (x.movedFrom || []).forEach(m => { if (!today.some(y => y.slot === m)) out.delete(m); }));
   // A time a guide set by hand (custom or busy) is a tour time too.
-  today.filter(x => x.slot).forEach(x => out.add(x.slot));
+  today.filter(x => x.slot && holdsSlot(x, date, x.slot)).forEach(x => out.add(x.slot));
   return sortTimes([...out]);
 }
 
@@ -382,7 +382,10 @@ function sampleOps(today) {
 }
 
 // ---------- shared lookups ----------
-const slotTour = (s, date, slot) => s.tours.find(t => t.date === date && t.slot === slot);
+// The tour that holds a time. A tour that left more than the grace period (startGraceMin) before its time gives the time back,
+// so it can be used for the next tour; it never really left at that time.
+const holdsSlot = (t, date, slot) => t.date === date && t.slot === slot && !(t.start && at(date, slot) - t.start > CONFIG.startGraceMin * MIN);
+const slotTour = (s, date, slot) => s.tours.find(t => holdsSlot(t, date, slot));
 const splitPartner = (s, t) => t.splitId ? s.tours.find(x => x.splitId === t.splitId && x.id !== t.id) : null;
 function slotGuides(s, date, slot) {
   const a = slotTour(s, date, slot);

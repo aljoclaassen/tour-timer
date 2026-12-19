@@ -64,7 +64,8 @@ document.addEventListener('click', e => {
     if (val > CONFIG.latestTour) { toast(`The latest tour time is ${CONFIG.latestTour}.`); return; }
     if (v.tour) {
       if (val === v.tour.slot) return;
-      if (slotTour(s, date, val)) { toast('That time is already used.'); return; }
+      const other = slotTour(s, date, val);
+      if (other) { toast(`${val} is already ${guideName(other.guideId)}'s tour. Choose another time, or change that tour first.`); return; }
       dispatch({ type: 'retime', actor, tourId: v.tour.id, slot: val });
     } else { sp.slot = val; renderSimple(document.getElementById('phone')); }
     return;

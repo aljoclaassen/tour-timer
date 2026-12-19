@@ -3,7 +3,7 @@
 const fs = require('fs'), path = require('path'), vm = require('vm'), assert = require('assert');
 const root = path.join(__dirname, '..');
 const code = fs.readFileSync(path.join(root, 'assets/core.js'), 'utf8') + '\n' + fs.readFileSync(path.join(root, 'platform/apps-script/Api.gs'), 'utf8')
-  + '\n;this.t = { CONFIG, patternTimes, dayTimes, buildState, freshServer, validateOp, at, tvStatus, computeReport, PATTERNS };';
+  + '\n;this.t = { CONFIG, patternTimes, dayTimes, buildState, freshServer, validateOp, at, tvStatus, computeReport, PATTERNS, slotTour };';
 const ctx = vm.createContext({ console }); vm.runInContext(code, ctx);
 const T = ctx.t;
 T.CONFIG.guides = [{ id: 'g1', name: 'Thandi' }];
@@ -62,4 +62,19 @@ test('the pattern-only times leave out a time set by hand', () => {
 test('a TV look change from the phone is accepted, and a made-up look is refused', () => {
   assert.strictEqual(send({ type: 'look', theme: 'dark', bright: true }), '');
   assert.ok(send({ type: 'look', theme: 'pink' }) !== ''); });
+test('a tour that left early gives its time back: moved to 15:30, started 14:41, the next tour can use 15:30', () => {
+  const ops = [patternOp('hourly', '08:00', 1),
+    { uid: 'c5xxxxxx', type: 'claim', ts: ms('12:00'), actor: 'g1', day, date: day, slot: '12:30', tourId: 'c5', seq: 2 },
+    { uid: 'r5xxxxxx', type: 'retime', ts: ms('12:01'), actor: 'g1', day, tourId: 'c5', slot: '15:30', seq: 3 },
+    { uid: 's5xxxxxx', type: 'start', ts: ms('14:41'), actor: 'g1', day, tourId: 'c5', time: ms('14:41'), startFrom: 'start', seq: 4 },
+    { uid: 'c6xxxxxx', type: 'claim', ts: ms('14:42'), actor: 'g1', day, date: day, slot: '16:30', tourId: 'c6', seq: 5 },
+    { uid: 'r6xxxxxx', type: 'retime', ts: ms('14:43'), actor: 'g1', day, tourId: 'c6', slot: '15:30', seq: 6 }];
+  const s = T.buildState(ops, null);
+  assert.strictEqual(s.tours.find(t => t.id === 'c6').slot, '15:30');
+  assert.strictEqual(T.slotTour(s, day, '15:30').id, 'c6'); });
+test('a tour that left on time keeps its time, so the time cannot be used twice', () => {
+  const ops = [patternOp('hourly', '08:00', 1),
+    { uid: 'c7xxxxxx', type: 'claim', ts: ms('10:00'), actor: 'g1', day, date: day, slot: '10:30', tourId: 'c7', seq: 2 },
+    { uid: 's7xxxxxx', type: 'start', ts: ms('10:25'), actor: 'g1', day, tourId: 'c7', time: ms('10:25'), startFrom: 'start', seq: 3 }];
+  assert.strictEqual(T.slotTour(T.buildState(ops, null), day, '10:30').id, 'c7'); });
 console.log(`\n${passed} passed`);
