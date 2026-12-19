@@ -2,7 +2,8 @@
 
 Newest first. Versions follow SemVer. Each entry records the live Apps Script deployment version.
 
-## Unreleased
+## [1.4.0] - 2026-12-19
+Apps Script deployment: version 7 (19 December 2026, 14:03, `v1.4.0 strip takes turns`), same deployment and web address. Pages: commit 692ea57. Service worker cache: tour-timer-v10. Api.gs and Code.gs loaded from 692ea57 and checked identical; Core.gs unchanged.
 - The TV strip now takes turns instead of being taken over: the tour line (pattern, busy or "times may change"), then "Please stay on the paths and follow your guide" every time, then the admin messages in order. Each turn is 8 seconds (`tickerSec`).
 - Each strip message has a choice on the admin page: "Take turns after the tour line" (the default) or "Show instead of the tour line", which stands in for the tour line while it shows (the paths line still follows). Kept in the Promo tab, new column G "Strip" (Rotate or Replace), which adds itself on the first save.
 - The paths line is now in `config.js` (`tvBanners.always`); set it to '' to leave it out. New Sheets no longer get sample promo rows.
