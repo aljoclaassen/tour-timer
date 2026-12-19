@@ -2,7 +2,8 @@
 
 Newest first. Versions follow SemVer. Each entry records the live Apps Script deployment version.
 
-## Unreleased
+## [1.4.1] - 2026-12-19
+Apps Script deployment: version 8 (19 December 2026, 14:48, `v1.4.1 early start frees its time`), same deployment and web address. Pages: commit f698938. Service worker cache: tour-timer-v11. Core.gs loaded from f698938; Api.gs and Code.gs already identical. A first attempt at 14:47 relabelled version 7 without making a new version (the version list had moved on screen); no code changed then.
 - Fixed: a tour that left more than 15 minutes before its booked time kept that time, so the time could not be used again ("That time is already used"). Found live: a tour moved to 15:30 and started at 14:41 blocked 15:30 for the next tour. Now a tour that leaves that early gives its time back (`holdsSlot` in `core.js`/`Core.gs`, using `startGraceMin`); a tour that leaves on time keeps it. Two regression tests (`tests/patterns.test.js`, 23 checks).
 - The phone now says whose tour holds a time when it refuses one. Service worker cache: tour-timer-v11.
 
