@@ -12,6 +12,12 @@ Newest first. Versions follow SemVer. Each entry records the live Apps Script de
 - The TV reads the day's pattern, so it shows the same next time as the phone.
 - `tests/simple-phone.test.js`: 10 browser checks against the real page (Chromium), including no signal. `tests/patterns.test.js` now has 18.
 - Service worker cache is now `tour-timer-v5`.
+- **Slice 2, TV media and guide photos**: the admin page has a new first tab, TV media. There the admin adds, changes, hides and deletes TV messages and slides, and adds, changes or removes each guide's photo. Pictures are shrunk in the browser to a small JPEG and kept in the Sheet (Promo tab column F "Image", Guides tab column E "Photo"). See ADR 0002.
+- The TV media panel shows slide pictures with their caption (the placeholder text is gone). The bottom strip shows the banner for the day's pattern, and the day's messages take over while any are showing. The next guide shows as a photo, or a coloured initial circle, from 5 minutes before the tour (`guidePhotoMin`).
+- The TV asks for pictures only when the server's media stamp changes, so the normal 20-second answer stays small. The TV now redraws as soon as an answer arrives.
+- New server actions: `media` (public, for the TV) and, behind the admin token, `mediaList`, `promoSave`, `promoDelete`, `photoSave`. Each change is written to the change log.
+- Fixed: the admin tour-times check for 19:00 returned a bare text instead of an error, so the admin page could not show the reason.
+- `tests/media.test.js`: 13 checks (server rules, admin page and TV in Chromium). Service worker cache is now `tour-timer-v6`.
 
 ### Earlier, documentation only
 - `platform/apps-script/Core.gs` brought up to date with the live editor; it was not updated on 13 November.

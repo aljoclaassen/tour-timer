@@ -3,9 +3,9 @@
 
 const TABS = {
   ops: { name: 'Ops', head: ['Seq', 'Received', 'Day', 'Uid', 'Type', 'Actor', 'Change'] },
-  guides: { name: 'Guides', head: ['Id', 'Name', 'Code', 'Active'] },
+  guides: { name: 'Guides', head: ['Id', 'Name', 'Code', 'Active', 'Photo'] },
   settings: { name: 'Settings', head: ['Setting', 'Value', 'What it does'] },
-  promo: { name: 'Promo', head: ['Message', 'Show', 'From', 'Until', 'Order'] },
+  promo: { name: 'Promo', head: ['Message', 'Show', 'From', 'Until', 'Order', 'Image'] },
   tours: { name: 'Tours', head: CSV_HEAD_LABELS() },
   log: { name: 'Change log', head: ['Date', 'Logged', 'Synced', 'Who', 'Action', 'Detail'] },
 };
@@ -112,13 +112,56 @@ function sheetStore() {
       lock.waitLock(20000);
       try { return fn(); } finally { lock.releaseLock(); }
     },
-    promo(day) {
+    // ---- TV messages, slides and guide photos (Promo tab columns A to F, Guides tab column E) ----
+    promoRows() {
       const sh = tab('promo');
       if (!sh || sh.getLastRow() < 2) return [];
-      return sh.getRange(2, 1, sh.getLastRow() - 1, 5).getValues()
-        .filter(r => String(r[0]).trim() && String(r[1]).trim().toLowerCase() === 'yes')
-        .filter(r => (!r[2] || asDay(r[2]) <= day) && (!r[3] || asDay(r[3]) >= day))
-        .sort((a, b) => (Number(a[4]) || 99) - (Number(b[4]) || 99)).map(r => String(r[0]).trim().slice(0, 120));
+      return sh.getRange(2, 1, sh.getLastRow() - 1, 6).getValues().map((r, i) => ({
+        row: i + 2, message: String(r[0]).trim(), show: String(r[1]).trim().toLowerCase() === 'yes',
+        from: r[2] ? asDay(r[2]) : '', until: r[3] ? asDay(r[3]) : '', order: Number(r[4]) || 99, img: String(r[5] || '') }));
+    },
+    // Messages for the TV's bottom strip: rows without a picture. A row still holding a [PLACEHOLDER] is never shown.
+    promo(day) {
+      return this.promoRows().filter(x => x.show && x.message && !x.img && !/^\[[^\]]*\]$/.test(x.message))
+        .filter(x => (!x.from || x.from <= day) && (!x.until || x.until >= day))
+        .sort((a, b) => a.order - b.order).map(x => x.message.slice(0, 120));
+    },
+    mediaVersion() { return props.getProperty('mediaV') || '0'; },
+    guidePhotos() {
+      const sh = tab('guides'), out = {};
+      if (!sh || sh.getLastRow() < 2) return out;
+      sh.getRange(2, 1, sh.getLastRow() - 1, 5).getValues().forEach(r => { if (r[0] && r[1] && String(r[3]).trim().toLowerCase() !== 'no' && r[4]) out[String(r[0]).trim()] = String(r[4]); });
+      return out;
+    },
+    media(day) {
+      const slides = this.promoRows().filter(x => x.show && x.img && (!x.from || x.from <= day) && (!x.until || x.until >= day))
+        .sort((a, b) => a.order - b.order).map(x => ({ id: x.row, caption: x.message.slice(0, 120), img: x.img }));
+      return { slides, photos: this.guidePhotos() };
+    },
+    mediaAdmin() {
+      const photos = {};
+      const sh = tab('guides');
+      if (sh && sh.getLastRow() > 1) sh.getRange(2, 1, sh.getLastRow() - 1, 5).getValues().forEach(r => { if (r[0]) photos[String(r[0]).trim()] = String(r[4] || ''); });
+      return { items: this.promoRows(), guides: this.guides().map(g => ({ id: g.id, name: g.name, active: g.active, img: photos[g.id] || '' })) };
+    },
+    promoSave(it) {
+      const sh = tab('promo');
+      if (String(sh.getRange(1, 6).getValue()).trim() !== 'Image') sh.getRange(1, 6).setValue('Image').setFontWeight('bold');
+      const row = it.row || sh.getLastRow() + 1;
+      sh.getRange(row, 3, 1, 2).setNumberFormat('@');
+      sh.getRange(row, 1, 1, 5).setValues([[it.message, it.show ? 'Yes' : 'No', it.from, it.until, it.order]]);
+      if (it.img !== undefined) sh.getRange(row, 6).setValue(it.img);
+      props.setProperty('mediaV', String(Date.now()));
+    },
+    promoDelete(row) { tab('promo').deleteRow(row); props.setProperty('mediaV', String(Date.now())); },
+    photoSave(guideId, img) {
+      const sh = tab('guides');
+      if (String(sh.getRange(1, 5).getValue()).trim() !== 'Photo') sh.getRange(1, 5).setValue('Photo').setFontWeight('bold');
+      const rows = sh.getRange(1, 1, sh.getLastRow(), 1).getValues();
+      const i = rows.findIndex(r => String(r[0]).trim() === guideId);
+      if (i < 1) throw new Error('That guide is not in the Guides tab.');
+      sh.getRange(i + 1, 5).setValue(img);
+      props.setProperty('mediaV', String(Date.now()));
     },
     newToken: () => Utilities.getUuid().replace(/-/g, ''),
     tokenPut(token, hours) { cache.put(`adm:${token}`, '1', Math.min(21600, hours * 3600)); },

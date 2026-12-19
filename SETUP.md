@@ -47,6 +47,9 @@ With two phones and the TV, using the sample guide codes in the Guides tab:
 - [ ] Admin: the report, the change log, and a settings change reach the TV and phones within a minute.
 - [ ] Tour Timer › Load two weeks of sample history, then check "Last 7 days" on the admin page.
 - [ ] Close today and send the report: the email arrives with a CSV and PDF, filed in Drive; the Tours and Change log tabs fill in.
+- [ ] Admin, TV media tab: add a photo for one guide, add a message, add a slide with a picture. Within a minute the TV shows them; hide or delete them and they go.
+- [ ] A guide with no photo shows a coloured circle on the TV in the 5 minutes before their tour; the guide with a photo shows the photo.
+- [ ] The bottom strip of the TV shows the banner for the pattern chosen on the phone; a message added on the admin page takes over until it is hidden.
 - [ ] Leave the start phone idle for 2 minutes: it signs out.
 - [ ] Note the TV's mobile data use for a full day.
 

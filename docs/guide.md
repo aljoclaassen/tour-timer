@@ -191,6 +191,32 @@ Each answer follows the six parts from the SOP.
 
 **What would change the answer:** if the full phone is never used again, it can be retired and the simple page can become the only phone.
 
+### Where are the guide photos and TV slides kept, and how do I change them?
+**Question.** Where do the pictures live, and can I change them myself?
+
+**One-line answer.** In the Google Sheet, and yes: the admin page has a "TV media" tab for it, so you never touch GitHub.
+
+**Everyday picture.** A noticeboard with a drawing pin for each picture. You walk up to the board (the admin page), pin a picture up or take one down, and everyone looking at the board sees the change.
+
+**Term.** A *data URL* is a picture written out as a long line of text so it can sit in one Sheet cell instead of being a separate file.
+
+**Why this and not the alternative.** Picture files in GitHub would mean an upload and a version bump for every change, and guide photos would sit in a public place. A picture shrunk to a small JPEG in a Sheet cell is changed from one page. The cost is that the pictures are small, which is fine for a TV in a waiting area.
+
+**What would change the answer.** If slides need to be sharp or there are many of them, the pictures would move to Google Drive or to the repo (ADR 0002).
+
+### What shows in the strip at the bottom of the TV?
+**Question.** What is the black strip, and what puts words in it?
+
+**One-line answer.** It shows the banner for the day's tour pattern (for example "Tours leave every half hour"); a message from the admin page takes over while one is showing.
+
+**Everyday picture.** The shop's door sign says "Open 9 to 5" all day, until you hang a "Back in 10 minutes" card over it. Take the card down and the normal sign is back.
+
+**Term.** A *banner* is the normal wording for the pattern; a *message* is the temporary card.
+
+**Why this and not the alternative.** Rotating the banner with every message would make the timing words come and go. Letting a message take over is simpler to understand: if there is a message you see it, otherwise the timing.
+
+**What would change the answer.** If you want the timing always visible, the strip could show both side by side.
+
 ## 5. Common jobs
 
 | Job | How |
