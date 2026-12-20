@@ -195,6 +195,19 @@ async function main() {
     await wait(() => ['unstart', 'retime', 'cancel'].every(k => ops.some(o => o.type === k)), 'undo, retime and cancel reached the server');
     await p.screenshot({ path: path.join(__dirname, 'simple-phone-undo.png'), fullPage: true });
     await context.close(); });
+  await test('forgot to start: "Start at this time" records 09:40, the TV counts the join time from it, and future times are refused', async () => {
+    const { context, p } = await open(); await p.waitForSelector('#sp-g-g1');
+    await p.click('#sp-pat-hourly'); await p.click('#sp-g-g1'); await p.waitForSelector('.sp-left summary');
+    await p.click('.sp-left summary'); await p.fill('#sp-left', '10:05'); await p.click('#sp-startat');
+    await p.waitForSelector('text=has not happened yet');
+    await p.fill('#sp-left', '09:40'); await p.click('#sp-startat');
+    await p.waitForSelector('#sp-unstart');
+    assert.ok((await p.textContent('.sp-last')).includes('09:40'));
+    await wait(() => ops.some(o => o.type === 'start' && new Date(o.time).toTimeString().slice(0, 5) === '09:40'), 'start at 09:40 reached the server');
+    const tv = await context.newPage(); await tv.setViewportSize({ width: 1280, height: 720 }); await tv.clock.install({ time: FIXED }); await tv.goto(`${base}/tv.html`);
+    await tv.waitForFunction(() => /left at\s*09:40[\s\S]*still join/i.test(document.getElementById('tv-main').textContent));
+    await p.screenshot({ path: path.join(__dirname, 'simple-phone-startat.png'), fullPage: true });
+    await context.close(); });
   await browser.close(); server.close();
   console.log(`\n${passed} passed`);
 }

@@ -97,4 +97,9 @@ test('cancel: the tour is removed, so its time and guide are free; a tour that l
   assert.ok(s.tours.find(x => x.id === 'ca').status === 'running'); });
 test('the server accepts undo start and cancel from the phone', () => {
   assert.strictEqual(send({ type: 'unstart', tourId: 'abc' }), ''); assert.strictEqual(send({ type: 'cancel', tourId: 'abc' }), ''); });
+test('a start time entered by hand: 30 minutes back is accepted; in the future or 3 hours back is refused', () => {
+  const n = Date.now();
+  assert.strictEqual(send({ type: 'start', tourId: 'abc', time: n - 30 * 60000 }), '');
+  assert.ok(/up to 2 hours/.test(send({ type: 'start', tourId: 'abc', time: n + 10 * 60000 })));
+  assert.ok(/up to 2 hours/.test(send({ type: 'start', tourId: 'abc', time: n - 180 * 60000 }))); });
 console.log(`\n${passed} passed`);

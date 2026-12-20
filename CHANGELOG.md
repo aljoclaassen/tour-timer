@@ -2,6 +2,10 @@
 
 Newest first. Versions follow SemVer. Each entry records the live Apps Script deployment version.
 
+## Unreleased
+- New on the phone: **Already left? Enter the time they left**, under Start now (tap to open). For a tour that left without anyone tapping Start now: enter the time and tap **Start at this time**. The tour starts at that time, so the TV's "you can still join" 15 minutes counts from it, and Undo start works from it. A time in the future or more than 2 hours back is refused on the phone and on the server (`startBackMin`).
+- Tests: patterns 27, simple phone 15. Service worker cache: tour-timer-v13.
+
 ## [1.5.0] - 2026-12-20
 Apps Script deployment: version 9 (20 December 2026, 09:28, `v1.5.0 undo start and cancel tour`), same deployment and web address. Pages: commit 8a70306. Service worker cache: tour-timer-v12. Api.gs and Core.gs loaded from 8a70306 and checked identical; Code.gs unchanged.
 - New on the phone: **Undo start**. For 30 minutes after a tour starts (`undoStartMin`), a box under Start now shows "Left at 09:20: 09:30 tour with …" with an Undo start button. It puts the tour back to waiting at its time with the same guide, so the time, guide or guests can be fixed. Found live on 20 December: a tour started by accident could not be put back to 09:30.

@@ -21,3 +21,4 @@ Small decisions, one line each. Costly-to-reverse decisions get a full ADR in th
 | 2026-12-19 | TV strip takes turns: tour line, then the paths line, then admin messages; a message can be set to stand in for the tour line | Owner wants the timing and safety words always shown, with more control over messages |
 | 2026-12-19 | A tour that leaves more than 15 minutes before its time gives that time back | It never left at that time; keeping it blocked the next tour |
 | 2026-12-20 | Simple phone gets Undo start (30 minutes) and Cancel for a tour not yet left | A tour started by mistake could not be fixed on the phone |
+| 2026-12-20 | Simple phone can start a tour at an entered time, up to 2 hours back | Guides sometimes leave before tapping Start now; the TV join window must count from the real departure |

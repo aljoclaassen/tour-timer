@@ -51,6 +51,7 @@ With two phones and the TV, using the sample guide codes in the Guides tab:
 - [ ] Admin, TV media tab: add a photo for one guide, add a message, add a slide with a picture. Within a minute the TV shows them; hide or delete them and they go.
 - [ ] A guide with no photo shows a coloured circle on the TV in the 5 minutes before their tour; the guide with a photo shows the photo.
 - [ ] The bottom strip of the TV shows the banner for the pattern chosen on the phone; a message added on the admin page takes over until it is hidden.
+- [ ] Simple phone: open "Already left?", enter a time 10 minutes ago, tap Start at this time: the TV says it left at that time and you can still join.
 - [ ] Simple phone: start a tour, tap Undo start: it waits again at its time with the same guide. Tap Cancel the tour: the time is free and no name is selected. The change log shows both.
 - [ ] Leave the start phone idle for 2 minutes: it signs out.
 - [ ] Note the TV's mobile data use for a full day.

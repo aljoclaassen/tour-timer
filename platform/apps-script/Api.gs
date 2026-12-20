@@ -150,6 +150,7 @@ function validateOp(op, nowMs, fromAdmin) {
   for (const k of REQUIRED[op.type]) if (op[k] === undefined || op[k] === null || op[k] === '') return `The change is missing ${k}.`;
   for (const k of fields) if (op[k] !== undefined && op[k] !== null && !FIELD[k](op[k])) return `The change has an invalid ${k}.`;
   for (const k of ['time', 'start', 'end', 'plannedAt']) if (typeof op[k] === 'number' && (op[k] < nowMs - (API.pastDaysAllowed + 1) * 24 * 3600000 || op[k] > nowMs + 24 * 3600000)) return `The change has an invalid ${k}.`;
+  if (op.type === 'start' && (op.time > op.ts + 2 * MIN || op.time < op.ts - CONFIG.startBackMin * MIN)) return `A start time must be now or up to ${CONFIG.startBackMin / 60} hours earlier.`;
   if ((op.type === 'claim' || op.type === 'retime') && op.slot > CONFIG.latestTour) return `A tour cannot be set for later than ${CONFIG.latestTour}.`;
   if (op.type === 'createExtra' && op.plannedAt > at(op.date, CONFIG.latestTour)) return `A tour cannot be set for later than ${CONFIG.latestTour}.`;
   return '';

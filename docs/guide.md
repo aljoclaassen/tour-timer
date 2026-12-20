@@ -273,6 +273,15 @@ Each answer follows the six parts from the SOP.
 
 **What would change the answer.** If undo is needed after 30 minutes, change `undoStartMin` in `core.js` and `Core.gs`. After that window the admin page's correction is the way.
 
+### A tour left and nobody tapped Start now. How do I put in the real time?
+**One-line answer.** Under Start now, tap **Already left? Enter the time they left**, type the time (for example 09:32) and tap **Start at this time**.
+
+**Everyday picture.** Writing the real departure time in a logbook after the fact, instead of the time you remembered to write it.
+
+**Why it matters.** The TV shows "you can still join" for 15 minutes from the start, and the report uses it. Starting late on the phone would give guests the wrong window.
+
+**Limits.** Up to 2 hours back, never in the future. Older than that, the admin page's correction is the way.
+
 ## 5. Common jobs
 
 | Job | How |

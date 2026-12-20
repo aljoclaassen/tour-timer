@@ -10,7 +10,8 @@ const CONFIG = {
   joinWindowLimits: [5, 30],
   preCallMin: 5,              // TV calls guests to the gathering area this long before a tour
   claimOpenMin: 60,           // a scheduled tour can be taken this long before it starts
-  undoStartMin: 30,           // the simple phone can undo a start for this long after it
+  undoStartMin: 30,
+  startBackMin: 120,          // a start time entered by hand may be up to this many minutes before it was entered, never after           // the simple phone can undo a start for this long after it
   startGraceMin: 15,          // leaving within this of the slot needs no reason (same as the join window)
   dueSoonMin: 30,             // "No tour" appears this close to an unclaimed slot
   maxGuests: 80,

@@ -2,7 +2,7 @@
    Loaded by simple.html before app.js. It reuses app.js for syncing and saving (dispatch, queue, phoneState), so it works without signal.
    No codes: tapping a name is all it takes, and the change log records the name tapped. */
 
-const sp = { guide: null, slot: null, guests: '', lookOpen: false };   // the last name tapped, a time chosen before anyone is on the tour, and the optional guest count
+const sp = { guide: null, slot: null, guests: '', lookOpen: false, leftOpen: false, leftAt: '' };   // the last name tapped, a time chosen before anyone is on the tour, and the optional guest count
 
 function renderSimple(el) {
   const s = phoneState(), t = now(), date = dayKey(t), v = simpleView(s, date, t), pat = currentPattern(s, date);
@@ -25,6 +25,10 @@ function renderSimple(el) {
       <input id="sp-guests" type="number" inputmode="numeric" min="0" max="${CONFIG.maxGuests}" value="${esc(sp.guests)}"></div>
     <button type="button" class="btn primary sp-start" id="sp-start" data-sact="start"${v.tour ? '' : ' disabled'}>Start now</button>
     ${v.tour ? '' : '<p class="hint">Tap a name first. Then Start now is ready.</p>'}
+    ${v.tour ? `<details class="sp-left"${sp.leftOpen ? ' open' : ''}><summary>Already left? Enter the time they left</summary>
+      <div class="row-flex"><input id="sp-left" type="time" max="${fmtTime(t)}" value="${esc(sp.leftAt)}" aria-label="Time the tour left">
+        <button type="button" class="btn" id="sp-startat" data-sact="startat">Start at this time</button></div>
+      <span class="hint">For a tour that left without anyone tapping Start now. Up to ${CONFIG.startBackMin / 60} hours back. The TV's join time counts from it.</span></details>` : ''}
     ${v.tour ? `<button type="button" class="btn small" id="sp-cancel" data-sact="cancel">Cancel the ${esc(v.tour.slot)} tour</button>` : ''}
     ${lastStartHtml(s, date, t)}
     <div class="field"><label for="sp-time">Change the time</label>
@@ -53,7 +57,8 @@ function lookHtml(s) {
     <span class="hint">Changes the TV within a minute. Bright makes the type heavier for sun or glare.</span></details>`;
 }
 
-document.addEventListener('input', e => { if (e.target.id === 'sp-guests') sp.guests = e.target.value; });
+document.addEventListener('input', e => { if (e.target.id === 'sp-guests') sp.guests = e.target.value; if (e.target.id === 'sp-left') sp.leftAt = e.target.value; });
+document.addEventListener('toggle', e => { if (e.target.classList && e.target.classList.contains('sp-left')) sp.leftOpen = e.target.open; }, true);
 
 document.addEventListener('click', e => {
   const b = e.target.closest && e.target.closest('[data-sact]');
@@ -99,13 +104,21 @@ document.addEventListener('click', e => {
     toast('Tour cancelled.');
     return;
   }
-  if (act === 'start') {
+  if (act === 'start' || act === 'startat') {
     if (!v.tour) return;
-    const op = { type: 'start', actor: v.tour.guideId, tourId: v.tour.id, time: t, startFrom: 'start' };
+    let when = t;
+    if (act === 'startat') {
+      const val = document.getElementById('sp-left').value;
+      if (!HM_RE.test(val)) { toast('Enter the time the tour left, for example 09:32.'); return; }
+      when = at(date, val);
+      if (when > t) { toast('That time has not happened yet. Use Start now.'); return; }
+      if (t - when > CONFIG.startBackMin * MIN) { toast(`That is more than ${CONFIG.startBackMin / 60} hours ago. Ask the admin to correct it.`); return; }
+    }
+    const op = { type: 'start', actor: v.tour.guideId, tourId: v.tour.id, time: when, startFrom: 'start' };
     const g = sp.guests.trim();
     if (g !== '') { const n = Number(g); if (!Number.isInteger(n) || n < 0 || n > CONFIG.maxGuests) { toast(`Guests must be a whole number from 0 to ${CONFIG.maxGuests}.`); return; } op.pub = n; }
-    sp.guests = '';
+    sp.guests = ''; sp.leftAt = ''; sp.leftOpen = false;
     dispatch(op);
-    toast(`Started at ${fmtTime(t)} with ${guideName(v.tour.guideId)}.`);
+    toast(`Started at ${fmtTime(when)} with ${guideName(v.tour.guideId)}.`);
   }
 });
