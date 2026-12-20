@@ -2,7 +2,8 @@
 
 Newest first. Versions follow SemVer. Each entry records the live Apps Script deployment version.
 
-## Unreleased
+## [1.6.1] - 2026-12-20
+Apps Script deployment: version 11 (20 December 2026, 23:01, `v1.6.1 TV skips empty tour times`), same deployment and web address. Pages: commit 2505ada. Service worker cache: tour-timer-v14. Core.gs loaded from 2505ada and checked identical; Api.gs and Code.gs unchanged.
 - Fixed: when nobody took a tour, the TV kept showing "Tour starting now" for that time for 15 minutes after it, so arriving guests thought a tour was leaving. Now an empty time is called only until it arrives; from then the TV counts down to the next time. A tour a guide has taken but not yet started still shows as starting. The phone still lets a guide take the passed time for the 15-minute join window, and the TV then shows that tour. Two tests (`tests/patterns.test.js`, 29 checks). Service worker cache: tour-timer-v14.
 
 ## [1.6.0] - 2026-12-20
