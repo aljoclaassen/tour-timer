@@ -2,7 +2,8 @@
 
 Newest first. Versions follow SemVer. Each entry records the live Apps Script deployment version.
 
-## Unreleased
+## [1.6.0] - 2026-12-20
+Apps Script deployment: version 10 (20 December 2026, 09:47, `v1.6.0 start at an entered time`), same deployment and web address. Pages: commit 203775b. Service worker cache: tour-timer-v13. Api.gs and Core.gs loaded from 203775b and checked identical; Code.gs unchanged.
 - New on the phone: **Already left? Enter the time they left**, under Start now (tap to open). For a tour that left without anyone tapping Start now: enter the time and tap **Start at this time**. The tour starts at that time, so the TV's "you can still join" 15 minutes counts from it, and Undo start works from it. A time in the future or more than 2 hours back is refused on the phone and on the server (`startBackMin`).
 - Tests: patterns 27, simple phone 15. Service worker cache: tour-timer-v13.
 
