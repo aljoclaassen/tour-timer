@@ -869,7 +869,7 @@ async function adminLoad() {
 
 // ---------- shell ----------
 let toastTimer;
-function toast(msg) { const el = document.getElementById('toast'); el.textContent = msg; el.hidden = false; clearTimeout(toastTimer); toastTimer = setTimeout(() => { el.hidden = true; }, 3500); }
+function toast(msg) { const el = document.getElementById('toast'); el.textContent = msg; el.hidden = false; clearTimeout(toastTimer); toastTimer = setTimeout(() => { el.hidden = true; }, typeof renderSimple === 'function' ? 6000 : 3500); }
 function renderAll() {
   if (PAGE === 'tv') renderTV();
   if (PAGE === 'phone') renderPhone();

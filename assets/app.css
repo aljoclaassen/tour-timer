@@ -313,3 +313,32 @@ label.btn { cursor: pointer; }
 #sp-cancel { justify-self: start; }
 .sp-left summary { cursor: pointer; font-size: .95rem; }
 .sp-left .row-flex { margin-top: var(--sp-2); }
+
+/* Simple phone: easier to learn (20 Dec 2026). Every control at least 44 px; Start now always on screen. */
+body[data-page="phone"] .phone:has(.sp-bar) { padding-bottom: 112px; }
+.sp-meta { font-size: 15px; color: var(--muted); margin: 0; }
+.sp-lbl { font-size: 15px; font-weight: 600; }
+.sp-first { padding: var(--sp-3); border: 2px solid var(--accent); border-radius: var(--radius); }
+.sp-steps { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--sp-1); font-size: 15px; }
+.sp-steps li { display: flex; align-items: center; gap: var(--sp-2); }
+.sp-steps .sp-n { display: inline-grid; place-items: center; width: 24px; height: 24px; border-radius: 50%; background: var(--fg); color: var(--bg); font-size: 13px; font-weight: 700; flex: none; }
+.sp-steps li.done .sp-n { background: var(--accent); color: var(--accent-fg); }
+.sp-names { grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); }
+.sp-name { min-height: 48px !important; }
+.sp-next { padding: var(--sp-3) var(--sp-4); }
+.sp-time { font-size: 2.6rem; }
+#sp-who { font-size: 16px; }
+.sp-bar { position: fixed; left: 0; right: 0; bottom: 0; z-index: 9; padding: var(--sp-2) var(--sp-4) calc(var(--sp-2) + env(safe-area-inset-bottom, 0px));
+  background: var(--bg); border-top: 1px solid var(--line); box-shadow: 0 -4px 12px rgba(0, 0, 0, .08); }
+.sp-bar .sp-start { width: 100%; min-height: 60px; font-size: 18px; }
+body[data-page="phone"]:has(.sp-bar) .toast { bottom: calc(96px + env(safe-area-inset-bottom, 0px)); }
+.sp-more { border-top: 1px solid var(--line); padding-top: var(--sp-2); }
+.sp-more > summary { min-height: 44px; display: flex; align-items: center; cursor: pointer; font-weight: 600; font-size: 15px; }
+.sp-more .stack { margin-top: var(--sp-2); }
+.phone .btn, .phone .btn.small { min-height: 44px; }
+.phone input { min-height: 44px; font-size: 16px; }
+.sp-last { font-size: 15px; }
+.sp-more > summary { list-style: none; gap: var(--sp-2); }
+.sp-more > summary::-webkit-details-marker { display: none; }
+.sp-more > summary::before { content: '▸'; font-size: 18px; flex: none; }
+.sp-more[open] > summary::before { content: '▾'; }

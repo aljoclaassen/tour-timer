@@ -289,6 +289,17 @@ Each answer follows the six parts from the SOP.
 
 **If a guide arrives a few minutes late.** They can still tap their name on the phone for that time (up to 15 minutes after it); the TV then shows that tour again.
 
+### How do I teach a new guide the phone in 10 minutes?
+**One-line answer.** Show them the three numbered steps at the top: tap your name, count guests if you like, tap the Start now bar at the bottom when you leave. Everything else is under More.
+
+**Everyday picture.** A lift: three buttons you use every day, and a small panel for the rare ones.
+
+**What is under More.** Change the time, Already left without tapping Start, Cancel the tour, Today's tour times, TV screen.
+
+**Mistakes.** Tapped the wrong name: tap the right one; the message says how to change back. Started too soon: Undo start in the "Left at" box.
+
+**Add to home screen.** Open the phone link once, then the browser menu: "Add to Home screen" (Android) or Share, "Add to Home Screen" (iPhone). The icon opens the timer full screen.
+
 ## 5. Common jobs
 
 | Job | How |

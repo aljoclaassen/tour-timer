@@ -2,6 +2,17 @@
 
 Newest first. Versions follow SemVer. Each entry records the live Apps Script deployment version.
 
+## Unreleased
+- **Simple phone, easier to learn** (from the 20 December audit: can a new guide use it after 10 minutes):
+  - Start now is a bar fixed to the bottom of the screen, always visible, and names the tour and guide ("3. Start now · 10:30 with Thandi"). Before, with 8 guides it sat below the screen on every phone size tested.
+  - Three numbered steps at the top (Tap your name, Count guests, Start now); step 1 ticks when a name is tapped. The name list says "Tap your name to take the 10:30 tour".
+  - The day's tour times are asked for first only until chosen, then move under More. Rarer actions (change the time, already left, cancel, tour times, TV screen) are under one "More" section.
+  - Tapping a name now says what happened: "Thandi has the 10:30 tour", or after a change of guide "The 10:30 tour is now Pieter's (was Thandi). Tap Thandi to change it back." Messages stay 6 seconds and sit above the Start bar.
+  - A typed time is kept if you tap away before Set time. The selection stays on the tapped button after each redraw (keyboard and screen readers keep their place).
+  - Every control is at least 44 pixels tall; labels are 15 pixels or more; inputs 16 pixels (no zoom on iPhone).
+  - Add to home screen: `simple.webmanifest` and two app icons (`assets/img/icon-192.png`, `icon-512.png`). The installed icon opens the simple phone full screen; the phone key is remembered from the first visit, so it is not in any public file.
+- New `tests/learnable.test.js` (11 checks: Start now on screen at 360x640, 375x667 and 393x852 with 8 guides; 44-pixel controls; label sizes; typed time kept; guide-change message; selection kept; home-screen install). Simple phone tests updated for the More section (15). Service worker cache: tour-timer-v15. No Apps Script change.
+
 ## [1.6.1] - 2026-12-20
 Apps Script deployment: version 11 (20 December 2026, 23:01, `v1.6.1 TV skips empty tour times`), same deployment and web address. Pages: commit 2505ada. Service worker cache: tour-timer-v14. Core.gs loaded from 2505ada and checked identical; Api.gs and Code.gs unchanged.
 - Fixed: when nobody took a tour, the TV kept showing "Tour starting now" for that time for 15 minutes after it, so arriving guests thought a tour was leaving. Now an empty time is called only until it arrives; from then the TV counts down to the next time. A tour a guide has taken but not yet started still shows as starting. The phone still lets a guide take the passed time for the 15-minute join window, and the TV then shows that tour. Two tests (`tests/patterns.test.js`, 29 checks). Service worker cache: tour-timer-v14.

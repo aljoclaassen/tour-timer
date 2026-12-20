@@ -46,6 +46,8 @@ async function main() {
     await p.waitForSelector('#phone .ph-head');
     return { context, p };
   };
+  // Rarer controls sit under "More" (20 Dec 2026): open it before using them.
+  const more = async p => { if (!(await p.evaluate(() => { const d = document.querySelector('.sp-more'); return d && d.open; }))) await p.click('.sp-more summary'); };
   const wait = async (fn, what) => { for (let i = 0; i < 40; i++) { if (fn()) return; await new Promise(r => setTimeout(r, 100)); } throw new Error('Timed out waiting for: ' + what); };
   const test = async (name, fn) => { try { await fn(); passed++; console.log('PASS', name); } catch (e) { console.log('FAIL', name, '\n  ', e.message); process.exitCode = 1; } };
 
@@ -89,7 +91,7 @@ async function main() {
     const { context, p } = await open(); await p.waitForSelector('#sp-g-g1');
     await p.click('#sp-pat-half'); await p.click('#sp-g-g1'); await p.click('#sp-g-g2');
     await p.waitForFunction(() => document.getElementById('sp-who').textContent.includes('Pieter'));
-    await p.fill('#sp-time', '10:15'); await p.click('#sp-settime');
+    await more(p); await p.fill('#sp-time', '10:15'); await more(p); await p.click('#sp-settime');
     await p.waitForFunction(() => document.getElementById('sp-time-show').textContent === '10:15');
     await wait(() => ops.some(o => o.type === 'retime'), 'retime saved');
     const tours = state().tours; assert.strictEqual(tours.length, 1); assert.strictEqual(tours[0].slot, '10:15'); assert.strictEqual(tours[0].guideId, 'g2');
@@ -99,7 +101,7 @@ async function main() {
     const { context, p } = await open(); await p.waitForSelector('#sp-g-g1');
     await p.click('#sp-pat-busy');
     await p.waitForFunction(() => document.getElementById('sp-time-show').textContent === '--:--');
-    await p.fill('#sp-time', '11:20'); await p.click('#sp-settime');
+    await more(p); await p.fill('#sp-time', '11:20'); await more(p); await p.click('#sp-settime');
     await p.waitForFunction(() => document.getElementById('sp-time-show').textContent === '11:20');
     await p.click('#sp-g-g3');
     await wait(() => ops.some(o => o.type === 'claim' && o.slot === '11:20'), 'custom claim saved');
@@ -124,10 +126,10 @@ async function main() {
   await test('a tour cannot be set later than 19:00: 19:30 is refused on the phone, 19:00 is accepted', async () => {
     const { context, p } = await open(); await p.waitForSelector('#sp-g-g1');
     await p.click('#sp-pat-busy'); await p.waitForFunction(() => document.getElementById('sp-time-show').textContent === '--:--');
-    await p.fill('#sp-time', '19:30'); await p.click('#sp-settime');
+    await more(p); await p.fill('#sp-time', '19:30'); await more(p); await p.click('#sp-settime');
     await p.waitForSelector('#toast:not([hidden])'); assert.ok((await p.locator('#toast').textContent()).includes('19:00'));
     assert.strictEqual(await p.locator('#sp-time-show').textContent(), '--:--');
-    await p.fill('#sp-time', '19:00'); await p.click('#sp-settime');
+    await more(p); await p.fill('#sp-time', '19:00'); await more(p); await p.click('#sp-settime');
     await p.waitForFunction(() => document.getElementById('sp-time-show').textContent === '19:00');
     await context.close(); });
 
@@ -151,11 +153,11 @@ async function main() {
   await test('TV screen on the phone: Dark is saved, kept in Settings, and the TV turns dark', async () => {
     look = null;
     const { context, p } = await open(); await p.waitForSelector('#sp-g-g1');
-    await p.click('.sp-look summary'); await p.click('#sp-look-dark');
+    await more(p); await p.click('#sp-look-dark');
     await wait(() => look && look.t === 'dark', 'look saved on the server');
     const tv = await context.newPage(); await tv.clock.install({ time: FIXED }); await tv.goto(`${base}/tv.html`);
     await tv.waitForFunction(() => document.getElementById('tv').dataset.tv === 'dark');
-    await p.click('#sp-look-bright'); await wait(() => look && look.b === true, 'bright saved');
+    await more(p); await p.click('#sp-look-bright'); await wait(() => look && look.b === true, 'bright saved');
     look = null; await context.close(); });
   await test('Custom / busy: the TV banner tells guests to ask a guide and watch the timer', async () => {
     const { context, p } = await open(); await p.waitForSelector('#sp-g-g1'); await p.click('#sp-pat-busy');
@@ -168,7 +170,7 @@ async function main() {
     await context.close(); });
   await test('hourly with a tour moved to 10:45: the strip says times may change; at 11:00 with nothing off-pattern ahead it says hourly again', async () => {
     const { context, p } = await open(); await p.waitForSelector('#sp-g-g1');
-    await p.click('#sp-pat-hourly'); await p.fill('#sp-time', '10:45'); await p.click('#sp-settime'); await p.click('#sp-g-g1');
+    await p.click('#sp-pat-hourly'); await more(p); await p.fill('#sp-time', '10:45'); await more(p); await p.click('#sp-settime'); await p.click('#sp-g-g1');
     await wait(() => ops.some(o => o.type === 'claim' && o.slot === '10:45'), 'claim at 10:45');
     const tv = await context.newPage(); await tv.setViewportSize({ width: 1280, height: 720 }); await tv.clock.install({ time: FIXED }); await tv.goto(`${base}/tv.html`);
     await tv.waitForFunction(() => /short notice/.test(document.getElementById('tv-ticker').textContent));
@@ -183,24 +185,24 @@ async function main() {
     await p.click('#sp-start'); await p.waitForSelector('#sp-unstart');
     await p.screenshot({ path: path.join(__dirname, 'simple-phone-started.png'), fullPage: true });
     assert.ok((await p.textContent('.sp-last')).includes('Thandi'));
-    await p.click('#sp-unstart'); await p.waitForSelector('#sp-cancel');
+    await p.click('#sp-unstart'); await p.waitForSelector('#sp-start:not([disabled])');
     assert.strictEqual((await p.textContent('#sp-time-show')).trim(), '10:30');
     assert.ok((await p.textContent('#sp-who')).includes('Thandi'));
-    await p.fill('#sp-time', '10:45'); await p.click('#sp-settime'); await p.waitForFunction(() => document.getElementById('sp-time-show').textContent.trim() === '10:45');
-    await p.fill('#sp-time', '10:30'); await p.click('#sp-settime'); await p.waitForFunction(() => document.getElementById('sp-time-show').textContent.trim() === '10:30');
-    await p.click('#sp-cancel');
+    await more(p); await p.fill('#sp-time', '10:45'); await more(p); await p.click('#sp-settime'); await p.waitForFunction(() => document.getElementById('sp-time-show').textContent.trim() === '10:45');
+    await more(p); await p.fill('#sp-time', '10:30'); await more(p); await p.click('#sp-settime'); await p.waitForFunction(() => document.getElementById('sp-time-show').textContent.trim() === '10:30');
+    await more(p); await p.click('#sp-cancel');
     await p.waitForFunction(() => !document.getElementById('sp-cancel'));
     assert.strictEqual(await p.locator('.sp-name[aria-pressed="true"]').count(), 0, 'a name is still selected');
-    assert.ok((await p.textContent('#sp-who')).includes('Tap a name'));
+    assert.ok((await p.textContent('#sp-who')).includes('Nobody yet'));
     await wait(() => ['unstart', 'retime', 'cancel'].every(k => ops.some(o => o.type === k)), 'undo, retime and cancel reached the server');
     await p.screenshot({ path: path.join(__dirname, 'simple-phone-undo.png'), fullPage: true });
     await context.close(); });
   await test('forgot to start: "Start at this time" records 09:40, the TV counts the join time from it, and future times are refused', async () => {
     const { context, p } = await open(); await p.waitForSelector('#sp-g-g1');
-    await p.click('#sp-pat-hourly'); await p.click('#sp-g-g1'); await p.waitForSelector('.sp-left summary');
-    await p.click('.sp-left summary'); await p.fill('#sp-left', '10:05'); await p.click('#sp-startat');
+    await p.click('#sp-pat-hourly'); await p.click('#sp-g-g1'); await p.waitForSelector('#sp-start:not([disabled])');
+    await more(p); await p.fill('#sp-left', '10:05'); await more(p); await p.click('#sp-startat');
     await p.waitForSelector('text=has not happened yet');
-    await p.fill('#sp-left', '09:40'); await p.click('#sp-startat');
+    await more(p); await p.fill('#sp-left', '09:40'); await more(p); await p.click('#sp-startat');
     await p.waitForSelector('#sp-unstart');
     assert.ok((await p.textContent('.sp-last')).includes('09:40'));
     await wait(() => ops.some(o => o.type === 'start' && new Date(o.time).toTimeString().slice(0, 5) === '09:40'), 'start at 09:40 reached the server');
