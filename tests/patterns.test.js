@@ -102,4 +102,11 @@ test('a start time entered by hand: 30 minutes back is accepted; in the future o
   assert.strictEqual(send({ type: 'start', tourId: 'abc', time: n - 30 * 60000 }), '');
   assert.ok(/up to 2 hours/.test(send({ type: 'start', tourId: 'abc', time: n + 10 * 60000 })));
   assert.ok(/up to 2 hours/.test(send({ type: 'start', tourId: 'abc', time: n - 180 * 60000 }))); });
+test('nobody took the 10:30: at 10:29 the TV calls it, at 10:31 it shows the 11:30 with a countdown, not "starting now"', () => {
+  const s = T.buildState([patternOp('hourly', '08:00', 1)], null);
+  assert.strictEqual(T.tvStatus(s, ms('10:29')).called, '10:30');
+  const st = T.tvStatus(s, ms('10:31')); assert.strictEqual(st.called, undefined); assert.strictEqual(st.next, '11:30'); });
+test('a guide who took the 10:30 but has not left yet: the TV still says it is starting', () => {
+  const s = T.buildState([patternOp('hourly', '08:00', 1), { uid: 'cbxxxxxx', type: 'claim', ts: ms('10:20'), actor: 'g1', day, date: day, slot: '10:30', tourId: 'cb', seq: 2 }], null);
+  assert.strictEqual(T.tvStatus(s, ms('10:33')).called, '10:30'); });
 console.log(`\n${passed} passed`);

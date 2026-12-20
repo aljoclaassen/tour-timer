@@ -429,7 +429,8 @@ function tvStatus(s, t) {
   const joining = today.filter(x => x.status === 'running' && x.walkIns && x.startFrom === 'start' && t - x.start < join).sort((a, b) => b.start - a.start)[0];
   const called = slots.find(sl => { const tr = slotTour(s, date, sl), ms = at(date, sl);
     if (tr && tr.status !== 'gathering') return false;
-    return t >= ms - pre && (tr ? true : t < ms + join); });
+    // A time nobody has taken is called only until it arrives; after that the TV counts down to the next time instead.
+    return t >= ms - pre && (tr ? true : t < ms); });
   const next = slots.find(sl => { const tr = slotTour(s, date, sl); return at(date, sl) > t && (!tr || tr.status === 'gathering'); });
   const extra = today.filter(x => !x.slot && x.status === 'gathering' && x.walkIns && x.startFrom === 'start' && x.plannedAt >= t - CONFIG.preCallMin * MIN)
     .sort((a, b) => a.plannedAt - b.plannedAt)[0];

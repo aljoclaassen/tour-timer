@@ -282,6 +282,13 @@ Each answer follows the six parts from the SOP.
 
 **Limits.** Up to 2 hours back, never in the future. Older than that, the admin page's correction is the way.
 
+### What does the TV show when nobody takes a tour?
+**One-line answer.** It counts down to that time as usual, and the moment the time passes with no guide on it, it moves straight on to the next tour time. No "starting now" for a tour that is not happening.
+
+**Why.** Guests arriving should only see "starting now" when a guide is really there.
+
+**If a guide arrives a few minutes late.** They can still tap their name on the phone for that time (up to 15 minutes after it); the TV then shows that tour again.
+
 ## 5. Common jobs
 
 | Job | How |

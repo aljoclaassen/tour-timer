@@ -2,6 +2,9 @@
 
 Newest first. Versions follow SemVer. Each entry records the live Apps Script deployment version.
 
+## Unreleased
+- Fixed: when nobody took a tour, the TV kept showing "Tour starting now" for that time for 15 minutes after it, so arriving guests thought a tour was leaving. Now an empty time is called only until it arrives; from then the TV counts down to the next time. A tour a guide has taken but not yet started still shows as starting. The phone still lets a guide take the passed time for the 15-minute join window, and the TV then shows that tour. Two tests (`tests/patterns.test.js`, 29 checks). Service worker cache: tour-timer-v14.
+
 ## [1.6.0] - 2026-12-20
 Apps Script deployment: version 10 (20 December 2026, 09:47, `v1.6.0 start at an entered time`), same deployment and web address. Pages: commit 203775b. Service worker cache: tour-timer-v13. Api.gs and Core.gs loaded from 203775b and checked identical; Code.gs unchanged.
 - New on the phone: **Already left? Enter the time they left**, under Start now (tap to open). For a tour that left without anyone tapping Start now: enter the time and tap **Start at this time**. The tour starts at that time, so the TV's "you can still join" 15 minutes counts from it, and Undo start works from it. A time in the future or more than 2 hours back is refused on the phone and on the server (`startBackMin`).
