@@ -176,6 +176,25 @@ async function main() {
     await tv2.goto(`${base}/tv.html?at=11:50`);
     await tv2.waitForFunction(() => /every hour, on the half hour/.test(document.getElementById('tv-ticker').textContent));
     await context.close(); });
+  await test('started by accident: Undo start brings the 10:30 tour back, the time can be set again, and Cancel frees it', async () => {
+    const { context, p } = await open(); await p.waitForSelector('#sp-g-g1');
+    p.on('dialog', d => d.accept());
+    await p.click('#sp-pat-hourly'); await p.click('#sp-g-g1'); await p.waitForSelector('#sp-start:not([disabled])');
+    await p.click('#sp-start'); await p.waitForSelector('#sp-unstart');
+    await p.screenshot({ path: path.join(__dirname, 'simple-phone-started.png'), fullPage: true });
+    assert.ok((await p.textContent('.sp-last')).includes('Thandi'));
+    await p.click('#sp-unstart'); await p.waitForSelector('#sp-cancel');
+    assert.strictEqual((await p.textContent('#sp-time-show')).trim(), '10:30');
+    assert.ok((await p.textContent('#sp-who')).includes('Thandi'));
+    await p.fill('#sp-time', '10:45'); await p.click('#sp-settime'); await p.waitForFunction(() => document.getElementById('sp-time-show').textContent.trim() === '10:45');
+    await p.fill('#sp-time', '10:30'); await p.click('#sp-settime'); await p.waitForFunction(() => document.getElementById('sp-time-show').textContent.trim() === '10:30');
+    await p.click('#sp-cancel');
+    await p.waitForFunction(() => !document.getElementById('sp-cancel'));
+    assert.strictEqual(await p.locator('.sp-name[aria-pressed="true"]').count(), 0, 'a name is still selected');
+    assert.ok((await p.textContent('#sp-who')).includes('Tap a name'));
+    await wait(() => ['unstart', 'retime', 'cancel'].every(k => ops.some(o => o.type === k)), 'undo, retime and cancel reached the server');
+    await p.screenshot({ path: path.join(__dirname, 'simple-phone-undo.png'), fullPage: true });
+    await context.close(); });
   await browser.close(); server.close();
   console.log(`\n${passed} passed`);
 }

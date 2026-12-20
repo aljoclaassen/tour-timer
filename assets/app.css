@@ -309,3 +309,5 @@ label.btn { cursor: pointer; }
 .sp-look summary { cursor: pointer; font-weight: 600; margin-bottom: var(--sp-2); }
 /* Long banners wrap onto a second line instead of being cut off */
 .tv-ticker { white-space: normal !important; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
+.sp-last { display: flex; align-items: center; justify-content: space-between; gap: var(--sp-2); flex-wrap: wrap; padding: var(--sp-2) var(--sp-3); border: 1px solid var(--line); border-radius: 8px; }
+#sp-cancel { justify-self: start; }

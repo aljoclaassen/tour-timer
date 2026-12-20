@@ -127,11 +127,13 @@ const OP_FIELDS = {
   assign: ['tourId', 'to'],
   retime: ['tourId', 'slot'],
   look: ['theme', 'bright'],
+  unstart: ['tourId'],
+  cancel: ['tourId'],
 };
 const REQUIRED = { claim: ['tourId', 'date', 'slot'], createExtra: ['tourId', 'date', 'tourType', 'plannedAt'], counts: ['tourId'],
   split: ['tourId', 'newId', 'to', 'pub', 'booked'], walkins: ['tourId', 'value'], start: ['tourId', 'time'], details: ['tourId'],
   end: ['tourId', 'time'], noTour: ['tourId', 'date', 'reason'], handover: ['tourId', 'to'], correct: ['tourId', 'reason'],
-  order: ['date', 'order'], mode: ['mode'], pattern: ['date', 'pattern'], assign: ['tourId', 'to'], retime: ['tourId', 'slot'], look: ['theme'] };
+  order: ['date', 'order'], mode: ['mode'], pattern: ['date', 'pattern'], assign: ['tourId', 'to'], retime: ['tourId', 'slot'], look: ['theme'], unstart: ['tourId'], cancel: ['tourId'] };
 
 function isCount(v) { return Number.isInteger(v) && v >= 0 && v <= CONFIG.maxGuests; }
 function isText(v, max) { return typeof v === 'string' && v.length <= max; }

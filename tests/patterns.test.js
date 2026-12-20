@@ -77,4 +77,24 @@ test('a tour that left on time keeps its time, so the time cannot be used twice'
     { uid: 'c7xxxxxx', type: 'claim', ts: ms('10:00'), actor: 'g1', day, date: day, slot: '10:30', tourId: 'c7', seq: 2 },
     { uid: 's7xxxxxx', type: 'start', ts: ms('10:25'), actor: 'g1', day, tourId: 'c7', time: ms('10:25'), startFrom: 'start', seq: 3 }];
   assert.strictEqual(T.slotTour(T.buildState(ops, null), day, '10:30').id, 'c7'); });
+test('undo start: a 09:30 tour started by accident at 09:20 goes back to waiting at 09:30 with the same guide', () => {
+  const ops = [patternOp('hourly', '08:00', 1),
+    { uid: 'c8xxxxxx', type: 'claim', ts: ms('09:10'), actor: 'g1', day, date: day, slot: '09:30', tourId: 'c8', seq: 2 },
+    { uid: 's8xxxxxx', type: 'start', ts: ms('09:20'), actor: 'g1', day, tourId: 'c8', time: ms('09:20'), startFrom: 'start', seq: 3 },
+    { uid: 'u8xxxxxx', type: 'unstart', ts: ms('09:21'), actor: 'g1', day, tourId: 'c8', seq: 4 }];
+  const s = T.buildState(ops, null), t = s.tours.find(x => x.id === 'c8');
+  assert.strictEqual(t.status, 'gathering'); assert.strictEqual(t.start, null); assert.strictEqual(t.slot, '09:30'); assert.strictEqual(t.guideId, 'g1');
+  assert.ok(s.changes.some(c => c.action === 'Undid start')); });
+test('cancel: the tour is removed, so its time and guide are free; a tour that left cannot be cancelled', () => {
+  const ops = [patternOp('hourly', '08:00', 1),
+    { uid: 'c9xxxxxx', type: 'claim', ts: ms('09:10'), actor: 'g1', day, date: day, slot: '09:30', tourId: 'c9', seq: 2 },
+    { uid: 'x9xxxxxx', type: 'cancel', ts: ms('09:11'), actor: 'g1', day, tourId: 'c9', seq: 3 },
+    { uid: 'ca1xxxxx', type: 'claim', ts: ms('09:12'), actor: 'g2', day, date: day, slot: '09:30', tourId: 'ca', seq: 4 },
+    { uid: 'sa1xxxxx', type: 'start', ts: ms('09:30'), actor: 'g2', day, tourId: 'ca', time: ms('09:30'), startFrom: 'start', seq: 5 },
+    { uid: 'xa1xxxxx', type: 'cancel', ts: ms('09:31'), actor: 'g2', day, tourId: 'ca', seq: 6 }];
+  const s = T.buildState(ops, null);
+  assert.ok(!s.tours.some(x => x.id === 'c9')); assert.strictEqual(T.slotTour(s, day, '09:30').id, 'ca');
+  assert.ok(s.tours.find(x => x.id === 'ca').status === 'running'); });
+test('the server accepts undo start and cancel from the phone', () => {
+  assert.strictEqual(send({ type: 'unstart', tourId: 'abc' }), ''); assert.strictEqual(send({ type: 'cancel', tourId: 'abc' }), ''); });
 console.log(`\n${passed} passed`);

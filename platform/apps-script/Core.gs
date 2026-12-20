@@ -10,6 +10,7 @@ const CONFIG = {
   joinWindowLimits: [5, 30],
   preCallMin: 5,              // TV calls guests to the gathering area this long before a tour
   claimOpenMin: 60,           // a scheduled tour can be taken this long before it starts
+  undoStartMin: 30,           // the simple phone can undo a start for this long after it
   startGraceMin: 15,          // leaving within this of the slot needs no reason (same as the join window)
   dueSoonMin: 30,             // "No tour" appears this close to an unclaimed slot
   maxGuests: 80,
@@ -225,6 +226,22 @@ function applyOp(s, op, syncedAt) {
       const old = t.slot; t.slot = op.slot; t.plannedAt = at(t.date, op.slot);
       t.movedFrom = [...(t.movedFrom || []), old];   // the old time is no longer a tour time today
       log('Changed tour time', `${old} → ${op.slot}`);
+      return;
+    }
+    // Undo a start made by mistake: the tour waits again at its time, with the same guide.
+    case 'unstart': {
+      const t = find(op.tourId);
+      if (!t || t.status !== 'running' || t.end) { log('Not applied', 'The tour was not out, or had already come back'); return; }
+      const left = t.start; t.start = null; t.status = 'gathering'; t.pending = false;
+      log('Undid start', `${tourLabel(t)} with ${guideName(t.guideId)}, had left at ${fmtTime(left)}`);
+      return;
+    }
+    // Cancel a tour that has not left: it is removed, so its time and guide are free again. The change log keeps the record.
+    case 'cancel': {
+      const i = s.tours.findIndex(t => t.id === op.tourId);
+      if (i < 0 || s.tours[i].status !== 'gathering') { log('Not applied', 'The tour had already left, or was already cancelled'); return; }
+      const t = s.tours[i]; s.tours.splice(i, 1);
+      log('Cancelled tour', `${tourLabel(t)} with ${guideName(t.guideId)}`);
       return;
     }
     case 'pattern': {

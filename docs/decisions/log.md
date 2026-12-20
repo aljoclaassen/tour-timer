@@ -20,3 +20,4 @@ Small decisions, one line each. Costly-to-reverse decisions get a full ADR in th
 | 2026-12-19 | Go-live approvals met: guide first names on the TV (Information Officer and Head of BOA Foundation, guides agreed), one simple phone with no codes (process owner plus Head of BOA Foundation or CEO), TV strip wording (social and marketing). Confirmed by the owner | Needed before real names go in |
 | 2026-12-19 | TV strip takes turns: tour line, then the paths line, then admin messages; a message can be set to stand in for the tour line | Owner wants the timing and safety words always shown, with more control over messages |
 | 2026-12-19 | A tour that leaves more than 15 minutes before its time gives that time back | It never left at that time; keeping it blocked the next tour |
+| 2026-12-20 | Simple phone gets Undo start (30 minutes) and Cancel for a tour not yet left | A tour started by mistake could not be fixed on the phone |

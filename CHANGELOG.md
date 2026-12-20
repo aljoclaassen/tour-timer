@@ -2,6 +2,11 @@
 
 Newest first. Versions follow SemVer. Each entry records the live Apps Script deployment version.
 
+## Unreleased
+- New on the phone: **Undo start**. For 30 minutes after a tour starts (`undoStartMin`), a box under Start now shows "Left at 09:20: 09:30 tour with …" with an Undo start button. It puts the tour back to waiting at its time with the same guide, so the time, guide or guests can be fixed. Found live on 20 December: a tour started by accident could not be put back to 09:30.
+- New on the phone: **Cancel the 09:30 tour**, under Start now, for a tour that has not left. It removes the tour, so its time and guide are free and no name stays selected. Both ask to confirm and are written to the change log ("Undid start", "Cancelled tour").
+- New change types `unstart` and `cancel` (core.js/Core.gs, Api.gs). Tests: patterns 26, simple phone 14. Service worker cache: tour-timer-v12.
+
 ## [1.4.1] - 2026-12-19
 Apps Script deployment: version 8 (19 December 2026, 14:48, `v1.4.1 early start frees its time`), same deployment and web address. Pages: commit f698938. Service worker cache: tour-timer-v11. Core.gs loaded from f698938; Api.gs and Code.gs already identical. A first attempt at 14:47 relabelled version 7 without making a new version (the version list had moved on screen); no code changed then.
 - Fixed: a tour that left more than 15 minutes before its booked time kept that time, so the time could not be used again ("That time is already used"). Found live: a tour moved to 15:30 and started at 14:41 blocked 15:30 for the next tour. Now a tour that leaves that early gives its time back (`holdsSlot` in `core.js`/`Core.gs`, using `startGraceMin`); a tour that leaves on time keeps it. Two regression tests (`tests/patterns.test.js`, 23 checks).

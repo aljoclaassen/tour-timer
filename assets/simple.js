@@ -25,10 +25,23 @@ function renderSimple(el) {
       <input id="sp-guests" type="number" inputmode="numeric" min="0" max="${CONFIG.maxGuests}" value="${esc(sp.guests)}"></div>
     <button type="button" class="btn primary sp-start" id="sp-start" data-sact="start"${v.tour ? '' : ' disabled'}>Start now</button>
     ${v.tour ? '' : '<p class="hint">Tap a name first. Then Start now is ready.</p>'}
+    ${v.tour ? `<button type="button" class="btn small" id="sp-cancel" data-sact="cancel">Cancel the ${esc(v.tour.slot)} tour</button>` : ''}
+    ${lastStartHtml(s, date, t)}
     <div class="field"><label for="sp-time">Change the time</label>
       <div class="row-flex"><input id="sp-time" type="time" value="${slot || ''}"><button type="button" class="btn" id="sp-settime" data-sact="settime">Set time</button></div>
       <span class="hint">Latest possible: ${CONFIG.latestTour}.</span></div>
     ${lookHtml(s)}`;
+}
+// The latest tour started on this day within undoStartMin, so a start made by mistake can be taken back.
+function lastStarted(s, date, t) {
+  return s.tours.filter(x => x.date === date && x.status === 'running' && x.start && t - x.start <= CONFIG.undoStartMin * MIN)
+    .sort((a, b) => b.start - a.start)[0] || null;
+}
+function lastStartHtml(s, date, t) {
+  const x = lastStarted(s, date, t);
+  if (!x) return '';
+  return `<div class="sp-last"><span class="small">Left at <strong class="num">${fmtTime(x.start)}</strong>: ${esc(tourLabel(x))} with ${esc(guideName(x.guideId))}</span>
+    <button type="button" class="btn small" id="sp-unstart" data-sact="unstart" data-id="${esc(x.id)}">Undo start</button></div>`;
 }
 // TV screen look, tucked away at the bottom so it is not tapped by accident. Saved like any other change, so it works without signal.
 function lookHtml(s) {
@@ -68,6 +81,22 @@ document.addEventListener('click', e => {
       if (other) { toast(`${val} is already ${guideName(other.guideId)}'s tour. Choose another time, or change that tour first.`); return; }
       dispatch({ type: 'retime', actor, tourId: v.tour.id, slot: val });
     } else { sp.slot = val; renderSimple(document.getElementById('phone')); }
+    return;
+  }
+  if (act === 'unstart') {
+    const x = s.tours.find(y => y.id === b.dataset.id);
+    if (!x || x.status !== 'running') return;
+    if (!confirm(`Undo the start of the ${tourLabel(x)}? It goes back to waiting at its time, with ${guideName(x.guideId)}.`)) return;
+    dispatch({ type: 'unstart', actor: x.guideId, tourId: x.id });
+    toast('Start undone. Change the time, the guide, or cancel the tour if needed.');
+    return;
+  }
+  if (act === 'cancel') {
+    if (!v.tour) return;
+    if (!confirm(`Cancel the ${v.tour.slot} tour with ${guideName(v.tour.guideId)}? The time and the guide are free again.`)) return;
+    dispatch({ type: 'cancel', actor: v.tour.guideId, tourId: v.tour.id });
+    sp.guide = null;
+    toast('Tour cancelled.');
     return;
   }
   if (act === 'start') {

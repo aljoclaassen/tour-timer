@@ -264,6 +264,15 @@ Each answer follows the six parts from the SOP.
 
 **What to do.** Change the other tour's time first, or pick a different time.
 
+### I started a tour by mistake, or need to drop one. What do I do?
+**One-line answer.** Tap **Undo start** in the "Left at" box under Start now (shown for 30 minutes after a start). The tour goes back to waiting at its time with the same guide. To drop a tour that has not left, tap **Cancel the 09:30 tour**: the time and the guide are free again.
+
+**Everyday picture.** Undo start is calling a bus back to the stop before it is out of sight; cancel is taking the bus off the timetable.
+
+**Why two buttons and not one.** Most mistakes are a start tapped too soon: undo keeps the guide and time, so you only fix what was wrong. Cancel is for a tour that should not run at all.
+
+**What would change the answer.** If undo is needed after 30 minutes, change `undoStartMin` in `core.js` and `Core.gs`. After that window the admin page's correction is the way.
+
 ## 5. Common jobs
 
 | Job | How |
