@@ -75,8 +75,8 @@ async function main() {
     assert.deepStrictEqual(small, []);
     await context.close(); });
   await test('a typed time survives tapping away and the 30-second redraw', async () => {
-    const { context, p } = await open(); await p.click('#sp-pat-hourly'); await p.click('.sp-more summary');
-    await p.fill('#sp-time', '11:15'); await p.locator('#sp-time-show').click();
+    const { context, p } = await open(); await p.click('#sp-pat-hourly'); await p.click('#sp-timeedit');
+    await p.fill('#sp-time', '11:15'); await p.locator('.sp-meta').click();
     await p.clock.runFor(31000); await p.waitForTimeout(300);
     assert.strictEqual(await p.inputValue('#sp-time'), '11:15');
     await context.close(); });

@@ -57,8 +57,8 @@ function apiTv(store) {
   const s = buildState(store.opsSince(today, 0), st);
   const tours = s.tours.filter(t => t.date === today).map(t => ({
     id: t.id, date: t.date, slot: t.slot, type: t.type, status: t.status, guideId: t.guideId, start: t.start, plannedAt: t.plannedAt,
-    walkIns: t.walkIns, startFrom: t.startFrom, splitId: t.splitId, splitLabel: t.splitLabel, relatedSlot: t.relatedSlot, movedFrom: t.movedFrom }));
-  return { ok: true, serverTime: store.now(), settings: publicSettings(st), guides: CONFIG.guides, tours, promo: store.promo(today), patterns: s.patterns[today] || [], mediaV: `${today}-${store.mediaVersion()}` };
+    walkIns: t.walkIns, startFrom: t.startFrom, splitId: t.splitId, splitLabel: t.splitLabel, relatedSlot: t.relatedSlot, movedFrom: t.movedFrom, full: t.full }));
+  return { ok: true, serverTime: store.now(), settings: publicSettings(st), guides: CONFIG.guides, tours, promo: store.promo(today), patterns: s.patterns[today] || [], dayEnd: !!s.dayEnd[today], mediaV: `${today}-${store.mediaVersion()}` };
 }
 
 // The TV asks for pictures only when mediaV changes: slides for the media panel and a small photo for each guide who has one.
@@ -104,7 +104,7 @@ const FIELD = {
   tourId: v => RE.id.test(v), newId: v => RE.id.test(v), date: v => RE.day.test(v), slot: v => RE.hm.test(v),
   relatedSlot: v => v === null || RE.hm.test(v), pub: v => isCount(v), booked: v => isCount(v), selfGuided: v => isCount(v),
   group: v => isText(v, 80), reason: v => isText(v, 300), kind: v => v in CONFIG.kinds, startFrom: v => v in CONFIG.points,
-  endAt: v => v in CONFIG.points, pattern: v => v in PATTERNS, theme: v => v === 'light' || v === 'dark', bright: v => typeof v === 'boolean', mode: v => v in CONFIG.points, tourType: v => CONFIG.extraTypes.includes(v),
+  endAt: v => v in CONFIG.points, pattern: v => v in PATTERNS, theme: v => v === 'light' || v === 'dark', on: v => typeof v === 'boolean', bright: v => typeof v === 'boolean', mode: v => v in CONFIG.points, tourType: v => CONFIG.extraTypes.includes(v),
   time: v => typeof v === 'number', start: v => typeof v === 'number', end: v => v === null || typeof v === 'number', plannedAt: v => typeof v === 'number',
   pending: v => typeof v === 'boolean', value: v => typeof v === 'boolean', override: v => typeof v === 'boolean',
   to: v => isGuide(v), guideId: v => isGuide(v), order: v => Array.isArray(v) && v.length <= 30 && v.every(isGuide),
@@ -129,11 +129,13 @@ const OP_FIELDS = {
   look: ['theme', 'bright'],
   unstart: ['tourId'],
   cancel: ['tourId'],
+  dayend: ['date', 'on'],
+  full: ['tourId'],
 };
 const REQUIRED = { claim: ['tourId', 'date', 'slot'], createExtra: ['tourId', 'date', 'tourType', 'plannedAt'], counts: ['tourId'],
   split: ['tourId', 'newId', 'to', 'pub', 'booked'], walkins: ['tourId', 'value'], start: ['tourId', 'time'], details: ['tourId'],
   end: ['tourId', 'time'], noTour: ['tourId', 'date', 'reason'], handover: ['tourId', 'to'], correct: ['tourId', 'reason'],
-  order: ['date', 'order'], mode: ['mode'], pattern: ['date', 'pattern'], assign: ['tourId', 'to'], retime: ['tourId', 'slot'], look: ['theme'], unstart: ['tourId'], cancel: ['tourId'] };
+  order: ['date', 'order'], mode: ['mode'], pattern: ['date', 'pattern'], assign: ['tourId', 'to'], retime: ['tourId', 'slot'], look: ['theme'], unstart: ['tourId'], cancel: ['tourId'], dayend: ['date', 'on'], full: ['tourId'] };
 
 function isCount(v) { return Number.isInteger(v) && v >= 0 && v <= CONFIG.maxGuests; }
 function isText(v, max) { return typeof v === 'string' && v.length <= max; }
@@ -146,7 +148,7 @@ function validateOp(op, nowMs, fromAdmin) {
   if (!fields) return `"${op.type}" is not a change a phone can send.`;
   if (typeof op.ts !== 'number' || op.ts < nowMs - API.pastDaysAllowed * 24 * 3600000 || op.ts > nowMs + 2 * MIN) return 'The change has a time outside the allowed window. Check the phone clock.';
   if (!RE.day.test(op.day || '')) return 'The change had no valid date.';
-  if (!(isGuide(op.actor) || (op.actor === 'admin' && (fromAdmin || op.type === 'handover' || op.type === 'mode' || op.type === 'pattern' || op.type === 'look')))) return 'The change named a guide who is not in the Guides tab.';
+  if (!(isGuide(op.actor) || (op.actor === 'admin' && (fromAdmin || op.type === 'handover' || op.type === 'mode' || op.type === 'pattern' || op.type === 'look' || op.type === 'dayend')))) return 'The change named a guide who is not in the Guides tab.';
   for (const k of REQUIRED[op.type]) if (op[k] === undefined || op[k] === null || op[k] === '') return `The change is missing ${k}.`;
   for (const k of fields) if (op[k] !== undefined && op[k] !== null && !FIELD[k](op[k])) return `The change has an invalid ${k}.`;
   for (const k of ['time', 'start', 'end', 'plannedAt']) if (typeof op[k] === 'number' && (op[k] < nowMs - (API.pastDaysAllowed + 1) * 24 * 3600000 || op[k] > nowMs + 24 * 3600000)) return `The change has an invalid ${k}.`;

@@ -2,7 +2,7 @@
    Loaded by simple.html before app.js. It reuses app.js for syncing and saving (dispatch, queue, phoneState), so it works without signal.
    No codes: tapping a name is all it takes, and the change log records the name tapped. */
 
-const sp = { guide: null, slot: null, guests: '', lookOpen: false, leftOpen: false, leftAt: '', timeDraft: '', moreOpen: false };   // the last name tapped, a time chosen before anyone is on the tour, and the optional guest count
+const sp = { guide: null, slot: null, guests: '', lookOpen: false, leftOpen: false, leftAt: '', timeDraft: '', moreOpen: false, editTime: false };   // the last name tapped, a time chosen before anyone is on the tour, and the optional guest count
 
 function renderSimple(el) {
   const s = phoneState(), t = now(), date = dayKey(t), v = simpleView(s, date, t), pat = currentPattern(s, date);
@@ -13,36 +13,42 @@ function renderSimple(el) {
   const nameBtn = g => `<button type="button" class="btn sp-name" id="sp-g-${g.id}" data-sact="guide" data-v="${g.id}" aria-pressed="${guide === g.id}"><span class="sp-dot" aria-hidden="true">${esc(g.name.charAt(0).toUpperCase())}</span><span>${esc(g.name)}</span></button>`;
   const pats = `<div class="sp-pats" role="group" aria-labelledby="sp-pat-lbl">${['hourly', 'half', 'busy'].map(patBtn).join('')}</div>`;
   const step = (n, text, done) => `<li class="${done ? 'done' : ''}"><span class="sp-n" aria-hidden="true">${done ? '✓' : n}</span>${text}</li>`;
-  const who = guide ? `With <strong>${esc(guideName(guide))}</strong>` : slot ? 'Nobody yet' : 'No tour time set';
+  const who = guide ? `With <strong>${esc(guideName(guide))}</strong>` : 'Nobody yet';
+  const ended = !!s.dayEnd[date], needTime = !slot, showTime = needTime || sp.editTime, n0 = needTime ? 1 : 0;
   el.innerHTML = `<div class="ph-head"><h2>Tour timer</h2>${netPill()}</div>${envTag()}
     <p class="sp-meta">${fmtDate(date)} · <span class="num">${fmtTime(t)}</span></p>
     ${pat ? '' : `<div class="stack sp-first"><span class="sp-lbl" id="sp-pat-lbl">First, choose today's tour times</span>${pats}</div>`}
+    ${ended ? `<div class="sp-ended"><span><strong>No more tours today</strong> is showing on the TV.</span><button type="button" class="btn" id="sp-dayend-off" data-sact="dayend" data-on="false">Tours are running again</button></div>` : ''}
     <ol class="sp-steps" aria-label="How to start a tour">
-      ${step(1, 'Tap your name', !!guide)}${step(2, 'Count guests (optional)', false)}${step(3, 'Tap Start now when you leave', false)}</ol>
+      ${needTime ? step(1, 'Set the tour time', false) : ''}${step(n0 + 1, 'Tap your name', !!guide)}${step(n0 + 2, 'Count guests (optional)', false)}${step(n0 + 3, 'Tap Start now when you leave', false)}</ol>
     <div class="sp-next" aria-live="polite">
       <span class="sp-lbl">Next tour</span>
       <span class="sp-time num" id="sp-time-show">${slot || '--:--'}</span>
-      <span id="sp-who">${who}</span>
+      ${slot ? `<span id="sp-who">${who}</span>` : ''}
+      ${showTime ? `<div class="field"><label class="sp-lbl" for="sp-time">${needTime ? '1. Set the tour time' : 'New time for this tour'}</label>
+          <div class="row-flex"><input id="sp-time" type="time" value="${esc(sp.timeDraft || slot || '')}"><button type="button" class="btn primary" id="sp-settime" data-sact="settime">Set time</button>
+          ${needTime ? '' : '<button type="button" class="btn" id="sp-timecancel" data-sact="timecancel">Keep ' + esc(slot) + '</button>'}</div>
+          <span class="hint">Latest possible: ${CONFIG.latestTour}.</span></div>`
+        : `<button type="button" class="btn sp-change" id="sp-timeedit" data-sact="timeedit">Change time</button>`}
     </div>
-    <div class="stack"><span class="sp-lbl" id="sp-who-lbl">${slot ? `1. Tap your name to take the ${esc(slot)} tour` : '1. Tap your name'}</span>
+    <div class="stack"><span class="sp-lbl" id="sp-who-lbl">${slot ? `${n0 + 1}. Tap your name to take the ${esc(slot)} tour` : `${n0 + 1}. Tap your name (set the time first)`}</span>
       <div class="sp-names" role="group" aria-labelledby="sp-who-lbl">${CONFIG.guides.map(nameBtn).join('')}</div></div>
-    <div class="field"><label class="sp-lbl" for="sp-guests">2. Guests (optional)</label>
+    <div class="field"><label class="sp-lbl" for="sp-guests">${n0 + 2}. Guests (optional)</label>
       <input id="sp-guests" type="number" inputmode="numeric" min="0" max="${CONFIG.maxGuests}" value="${esc(sp.guests)}"></div>
     ${lastStartHtml(s, date, t)}
-    <details class="sp-more"${sp.moreOpen ? ' open' : ''}><summary>More: change the time, cancel, already left, tour times, TV</summary>
+    <details class="sp-more"${sp.moreOpen ? ' open' : ''}><summary>More: already left, cancel, tour times, end of day, TV</summary>
       <div class="stack">
-        <div class="field"><label class="sp-lbl" for="sp-time">Change the time</label>
-          <div class="row-flex"><input id="sp-time" type="time" value="${esc(sp.timeDraft || slot || '')}"><button type="button" class="btn" id="sp-settime" data-sact="settime">Set time</button></div>
-          <span class="hint">Latest possible: ${CONFIG.latestTour}.</span></div>
         ${v.tour ? `<div class="field"><span class="sp-lbl">Already left without tapping Start?</span>
           <div class="row-flex"><input id="sp-left" type="time" max="${fmtTime(t)}" value="${esc(sp.leftAt)}" aria-label="Time the tour left">
             <button type="button" class="btn" id="sp-startat" data-sact="startat">Start at this time</button></div>
           <span class="hint">Up to ${CONFIG.startBackMin / 60} hours back. The TV's join time counts from it.</span></div>
           <button type="button" class="btn" id="sp-cancel" data-sact="cancel">Cancel the ${esc(v.tour.slot)} tour</button>` : ''}
         ${pat ? `<div class="stack"><span class="sp-lbl" id="sp-pat-lbl">Today's tour times</span>${pats}</div>` : ''}
+        ${ended ? '' : `<div class="stack"><span class="sp-lbl">End of the day</span><button type="button" class="btn" id="sp-dayend" data-sact="dayend" data-on="true">No more tours today</button>
+          <span class="hint">The TV says "No more tours today" only after this is tapped. Taking a tour, or "Tours are running again", undoes it.</span></div>`}
         ${lookHtml(s)}
       </div></details>
-    <div class="sp-bar"><button type="button" class="btn primary sp-start" id="sp-start" data-sact="start"${v.tour ? '' : ' disabled'}>${v.tour ? `3. Start now · ${esc(v.tour.slot)} with ${esc(guideName(v.tour.guideId))}` : 'Tap your name first'}</button></div>`;
+    <div class="sp-bar"><button type="button" class="btn primary sp-start" id="sp-start" data-sact="start"${v.tour ? '' : ' disabled'}>${v.tour ? `${n0 + 3}. Start now · ${esc(v.tour.slot)} with ${esc(guideName(v.tour.guideId))}` : needTime ? 'Set the time, then tap your name' : 'Tap your name first'}</button></div>`;
   if (focusId) { const f = document.getElementById(focusId); if (f) f.focus(); }
 }
 // The latest tour started on this day within undoStartMin, so a start made by mistake can be taken back.
@@ -54,7 +60,8 @@ function lastStartHtml(s, date, t) {
   const x = lastStarted(s, date, t);
   if (!x) return '';
   return `<div class="sp-last"><span class="small">Left at <strong class="num">${fmtTime(x.start)}</strong>: ${esc(tourLabel(x))} with ${esc(guideName(x.guideId))}</span>
-    <button type="button" class="btn small" id="sp-unstart" data-sact="unstart" data-id="${esc(x.id)}">Undo start</button></div>`;
+    <div class="row-flex">${x.full ? '<span class="sp-full">Marked full</span>' : t - x.start < s.settings.joinWindowMin * MIN ? `<button type="button" class="btn" id="sp-full" data-sact="full" data-id="${esc(x.id)}">Tour full</button>` : ''}
+    <button type="button" class="btn small" id="sp-unstart" data-sact="unstart" data-id="${esc(x.id)}">Undo start</button></div></div>`;
 }
 // TV screen look, tucked away at the bottom so it is not tapped by accident. Saved like any other change, so it works without signal.
 function lookHtml(s) {
@@ -97,13 +104,30 @@ document.addEventListener('click', e => {
     if (!HM_RE.test(val)) { toast('Enter a time, for example 10:45.'); return; }
     if (val > CONFIG.latestTour) { toast(`The latest tour time is ${CONFIG.latestTour}.`); return; }
     if (v.tour) {
-      if (val === v.tour.slot) return;
+      if (val === v.tour.slot) { sp.editTime = false; sp.timeDraft = ''; renderSimple(document.getElementById('phone')); return; }
       const other = slotTour(s, date, val);
       if (other) { toast(`${val} is already ${guideName(other.guideId)}'s tour. Choose another time, or change that tour first.`); return; }
-      sp.timeDraft = '';
+      sp.timeDraft = ''; sp.editTime = false;
       dispatch({ type: 'retime', actor, tourId: v.tour.id, slot: val });
       toast(`The tour is now at ${val}.`);
-    } else { sp.slot = val; sp.timeDraft = ''; renderSimple(document.getElementById('phone')); }
+    } else { sp.slot = val; sp.timeDraft = ''; sp.editTime = false; renderSimple(document.getElementById('phone')); }
+    return;
+  }
+  if (act === 'timeedit') { sp.editTime = true; renderSimple(document.getElementById('phone')); const f = document.getElementById('sp-time'); if (f) f.focus(); return; }
+  if (act === 'timecancel') { sp.editTime = false; sp.timeDraft = ''; renderSimple(document.getElementById('phone')); return; }
+  if (act === 'full') {
+    const x = s.tours.find(y => y.id === b.dataset.id);
+    if (!x || x.status !== 'running' || x.full) return;
+    dispatch({ type: 'full', actor: x.guideId, tourId: x.id });
+    toast('Marked full. The TV stops the join countdown and shows the next tour.');
+    return;
+  }
+  if (act === 'dayend') {
+    const on = b.dataset.on === 'true';
+    if (on && !confirm('Show "No more tours today" on the TV?')) return;
+    dispatch({ type: 'dayend', actor: sp.guide || 'admin', date, on });
+    sp.moreOpen = false;
+    toast(on ? 'The TV now says "No more tours today".' : 'Tours are running again. The TV shows the next tour.');
     return;
   }
   if (act === 'unstart') {

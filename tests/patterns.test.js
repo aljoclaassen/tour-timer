@@ -109,4 +109,22 @@ test('nobody took the 10:30: at 10:29 the TV calls it, at 10:31 it shows the 11:
 test('a guide who took the 10:30 but has not left yet: the TV still says it is starting', () => {
   const s = T.buildState([patternOp('hourly', '08:00', 1), { uid: 'cbxxxxxx', type: 'claim', ts: ms('10:20'), actor: 'g1', day, date: day, slot: '10:30', tourId: 'cb', seq: 2 }], null);
   assert.strictEqual(T.tvStatus(s, ms('10:33')).called, '10:30'); });
+test('the day is over only when a guide says so: no times left is not "no more tours"; dayend marks it; taking a tour undoes it', () => {
+  const late = [patternOp('hourly', '08:00', 1)];
+  assert.strictEqual(T.tvStatus(T.buildState(late, null), ms('17:30')).dayEnded, false);
+  const ended = late.concat([{ uid: 'deaxxxxx', type: 'dayend', ts: ms('16:40'), actor: 'g1', day, date: day, on: true, seq: 2 }]);
+  assert.strictEqual(T.tvStatus(T.buildState(ended, null), ms('17:30')).dayEnded, true);
+  const again = ended.concat([{ uid: 'ccaxxxxx', type: 'claim', ts: ms('16:45'), actor: 'g1', day, date: day, slot: '17:30', tourId: 'cc', seq: 3 }]);
+  assert.strictEqual(T.tvStatus(T.buildState(again, null), ms('17:00')).dayEnded, false); });
+test('tour full: the join countdown stops (no joining tour) and the TV knows the tour is full', () => {
+  const ops = [patternOp('hourly', '08:00', 1),
+    { uid: 'cdaxxxxx', type: 'claim', ts: ms('10:20'), actor: 'g1', day, date: day, slot: '10:30', tourId: 'cd', seq: 2 },
+    { uid: 'sdaxxxxx', type: 'start', ts: ms('10:30'), actor: 'g1', day, tourId: 'cd', time: ms('10:30'), startFrom: 'start', walkIns: true, seq: 3 }];
+  assert.strictEqual(T.tvStatus(T.buildState(ops, null), ms('10:35')).joining.id, 'cd');
+  const full = ops.concat([{ uid: 'fdaxxxxx', type: 'full', ts: ms('10:33'), actor: 'g1', day, tourId: 'cd', seq: 4 }]);
+  const st = T.tvStatus(T.buildState(full, null), ms('10:35'));
+  assert.strictEqual(st.joining, undefined); assert.strictEqual(st.full.id, 'cd'); });
+test('the server accepts dayend and full, and refuses a dayend that is not yes or no', () => {
+  assert.strictEqual(send({ type: 'dayend', date: day, on: true }), ''); assert.strictEqual(send({ type: 'full', tourId: 'abc' }), '');
+  assert.ok(send({ type: 'dayend', date: day, on: 'maybe' }) !== ''); });
 console.log(`\n${passed} passed`);

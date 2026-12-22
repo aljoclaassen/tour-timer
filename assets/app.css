@@ -342,3 +342,7 @@ body[data-page="phone"]:has(.sp-bar) .toast { bottom: calc(96px + env(safe-area-
 .sp-more > summary::-webkit-details-marker { display: none; }
 .sp-more > summary::before { content: '▸'; font-size: 18px; flex: none; }
 .sp-more[open] > summary::before { content: '▾'; }
+.sp-ended { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--sp-2); padding: var(--sp-3); border: 2px solid var(--fg); border-radius: var(--radius); font-size: 15px; }
+.sp-change { justify-self: start; }
+.sp-full { display: inline-flex; align-items: center; min-height: 44px; font-weight: 600; }
+.sp-last { display: grid; gap: var(--sp-2); }

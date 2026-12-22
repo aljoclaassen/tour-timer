@@ -66,7 +66,7 @@ function freshServer(settings) {
   return { settings: { tourTimes: [...(st.tourTimes || CONFIG.tourTimes)], joinWindowMin: st.joinWindowMin || CONFIG.joinWindowMin,
     reportEmail: st.reportEmail || CONFIG.reportEmail, autoSendTime: st.autoSendTime || CONFIG.autoSendTime,
     showMedia: !!st.showMedia, showPhotos: !!st.showPhotos, tvTheme: st.tvTheme || '', tvBright: !!st.tvBright },
-    tours: [], changes: [], closedDays: {}, orders: {}, patterns: {} };
+    tours: [], changes: [], closedDays: {}, orders: {}, patterns: {}, dayEnd: {} };
 }
 
 function tourLabel(t) {
@@ -101,6 +101,7 @@ function applyOp(s, op, syncedAt) {
     kind: 'public', startFrom: 'start', walkIns: false, splitId: null, splitLabel: '', splitColour: 0, plannedAt: null };
   switch (op.type) {
     case 'claim': {
+      if (s.dayEnd[op.date]) s.dayEnd[op.date] = false;   // taking a tour means tours are running again
       const taken = slotTour(s, op.date, op.slot);
       if (taken) { log('Not applied', `The ${op.slot} tour was already taken by ${guideName(taken.guideId)}`); return; }
       s.tours.push({ ...blank, id: op.tourId, date: op.date, slot: op.slot, type: 'Scheduled', guideId: op.actor, claimedAt: op.ts,
@@ -227,6 +228,15 @@ function applyOp(s, op, syncedAt) {
       const old = t.slot; t.slot = op.slot; t.plannedAt = at(t.date, op.slot);
       t.movedFrom = [...(t.movedFrom || []), old];   // the old time is no longer a tour time today
       log('Changed tour time', `${old} → ${op.slot}`);
+      return;
+    }
+    // A guide says there are no more tours today (on = true), or takes it back (on = false). The TV never decides this by itself.
+    case 'dayend': s.dayEnd[op.date] = !!op.on; log(op.on ? 'No more tours today' : 'Tours running again', fmtDate(op.date)); return;
+    // A tour that has left is full: the TV stops its "you can still join" countdown.
+    case 'full': {
+      const t = find(op.tourId);
+      if (!t || t.status !== 'running') { log('Not applied', 'The tour was not out'); return; }
+      t.full = true; log('Tour full', `${tourLabel(t)} with ${guideName(t.guideId)}`);
       return;
     }
     // Undo a start made by mistake: the tour waits again at its time, with the same guide.
@@ -426,7 +436,9 @@ function tvStatus(s, t) {
   const date = dayKey(t), join = s.settings.joinWindowMin * MIN, pre = CONFIG.preCallMin * MIN;
   const slots = dayTimes(s, date);
   const today = s.tours.filter(x => x.date === date);
-  const joining = today.filter(x => x.status === 'running' && x.walkIns && x.startFrom === 'start' && t - x.start < join).sort((a, b) => b.start - a.start)[0];
+  const inJoin = x => x.status === 'running' && x.walkIns && x.startFrom === 'start' && t - x.start < join;
+  const joining = today.filter(x => inJoin(x) && !x.full).sort((a, b) => b.start - a.start)[0];
+  const full = today.filter(x => inJoin(x) && x.full).sort((a, b) => b.start - a.start)[0];
   const called = slots.find(sl => { const tr = slotTour(s, date, sl), ms = at(date, sl);
     if (tr && tr.status !== 'gathering') return false;
     // A time nobody has taken is called only until it arrives; after that the TV counts down to the next time instead.
@@ -434,7 +446,7 @@ function tvStatus(s, t) {
   const next = slots.find(sl => { const tr = slotTour(s, date, sl); return at(date, sl) > t && (!tr || tr.status === 'gathering'); });
   const extra = today.filter(x => !x.slot && x.status === 'gathering' && x.walkIns && x.startFrom === 'start' && x.plannedAt >= t - CONFIG.preCallMin * MIN)
     .sort((a, b) => a.plannedAt - b.plannedAt)[0];
-  return { date, join, slots, joining, called, next, extra };
+  return { date, join, slots, joining, full, called, next, extra, dayEnded: !!s.dayEnd[date] };
 }
 
 // ---------- report ----------

@@ -24,3 +24,4 @@ Small decisions, one line each. Costly-to-reverse decisions get a full ADR in th
 | 2026-12-20 | Simple phone can start a tour at an entered time, up to 2 hours back | Guides sometimes leave before tapping Start now; the TV join window must count from the real departure |
 | 2026-12-20 | An empty tour time is called on the TV only until it arrives, then the TV moves to the next time | "Starting now" for a tour nobody took confused arriving guests |
 | 2026-12-20 | Simple phone reorganised for a 10-minute learn: three steps, Start bar always visible, rare actions under More, add to home screen | Audit: Start now was off-screen and daily and rare actions were mixed |
+| 2026-12-22 | "No more tours today" only when a guide taps it; Tour full button stops the join countdown; time box at the top of the phone | The TV said no more tours wrongly; busy tours fill before 15 minutes; the phone asked for a time at the bottom |

@@ -51,6 +51,9 @@ With two phones and the TV, using the sample guide codes in the Guides tab:
 - [ ] Admin, TV media tab: add a photo for one guide, add a message, add a slide with a picture. Within a minute the TV shows them; hide or delete them and they go.
 - [ ] A guide with no photo shows a coloured circle on the TV in the 5 minutes before their tour; the guide with a photo shows the photo.
 - [ ] The bottom strip of the TV shows the banner for the pattern chosen on the phone; a message added on the admin page takes over until it is hidden.
+- [ ] Custom / busy with no time: step 1 "Set the tour time" is at the top. Set it, then tap a name.
+- [ ] Start a tour, tap Tour full: the TV shows Tour full and the next tour, not the join countdown.
+- [ ] With no time set, the TV says "Please ask a guide". More, No more tours today: the TV says No more tours. Tours are running again undoes it.
 - [ ] Simple phone on the smallest phone in use: Start now is visible without scrolling; after tapping a name it reads "Start now · time with name".
 - [ ] Add the simple phone to the home screen; the icon opens it full screen without asking for the key.
 - [ ] Simple phone: open More, "Already left?", enter a time 10 minutes ago, tap Start at this time: the TV says it left at that time and you can still join.

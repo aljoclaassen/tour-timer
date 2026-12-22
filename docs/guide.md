@@ -300,6 +300,19 @@ Each answer follows the six parts from the SOP.
 
 **Add to home screen.** Open the phone link once, then the browser menu: "Add to Home screen" (Android) or Share, "Add to Home Screen" (iPhone). The icon opens the timer full screen.
 
+### When does the TV say "No more tours today"?
+**One-line answer.** Only when a guide taps More, "No more tours today" on the phone. Until then, with no time set, the TV says "Please ask a guide when the next tour leaves".
+
+**Why.** The last tour time varies, and busy days use custom times, so the app cannot know the day is over. A guide can.
+
+**Undo.** Tap "Tours are running again" at the top of the phone, or just take a tour.
+
+### A tour filled up before the 15 minutes ran out. What do I do?
+**One-line answer.** On the phone, in the "Left at" box, tap **Tour full**. The TV stops the join countdown, says the tour is full and shows the next tour. Set the next tour as usual.
+
+### Where do I set the time?
+**One-line answer.** In the Next tour card at the top. With no time set, it is step 1. With a time set, tap Change time in the card.
+
 ## 5. Common jobs
 
 | Job | How |

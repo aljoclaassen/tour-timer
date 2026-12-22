@@ -3,6 +3,10 @@
 Newest first. Versions follow SemVer. Each entry records the live Apps Script deployment version.
 
 ## Unreleased
+- **No more tours is the guides' call.** The TV no longer says "No more tours today" by itself when no time is left or set; it says "Please ask a guide when the next tour leaves". A guide taps More, "No more tours today" (asks to confirm); the phone then shows a "Tours are running again" button, and taking a tour undoes it too. New change type `dayend`.
+- **Tour full.** In the "Left at" box, during the join window, a **Tour full** button stops the TV's "you can still join" countdown. The TV shows "Tour full: the 10:00 tour left at 09:50 with Thandi and is full", then the next time, or "please ask a guide". The guide sets the next tour as usual. New change type `full`.
+- **Time first, at the top.** With no time set (custom / busy), step 1 is "Set the tour time" with the time box inside the Next tour card, above the names. With a time set, a "Change time" button in the card opens the box there. The time box is no longer under More.
+- Tests: patterns 32, simple phone 18. Service worker cache: tour-timer-v16.
 - **Simple phone, easier to learn** (from the 20 December audit: can a new guide use it after 10 minutes):
   - Start now is a bar fixed to the bottom of the screen, always visible, and names the tour and guide ("3. Start now · 10:30 with Thandi"). Before, with 8 guides it sat below the screen on every phone size tested.
   - Three numbered steps at the top (Tap your name, Count guests, Start now); step 1 ticks when a name is tapped. The name list says "Tap your name to take the 10:30 tour".

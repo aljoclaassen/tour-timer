@@ -105,6 +105,8 @@ function buildTV() {
 
 function tvLayout(st, t) {
   if (st.joining) return 'departed';
+  if (st.full && !st.called) return 'full';
+  if (st.dayEnded) return 'idle';
   if (st.called) return 'call';
   if (st.next && at(st.date, st.next) - t <= CONFIG.approachMin * MIN) return 'approach';
   return 'idle';
@@ -156,6 +158,11 @@ function renderTV() {
       </div>
       <div class="tv-meter" aria-hidden="true"><span style="width:${pct}%"></span></div>
       <p class="t-s">${nextLine}</p>`;
+  } else if (layout === 'full') {
+    const x = st.full;
+    main = `<p class="t-s tv-eyebrow">Tour full</p>
+      <p class="t-l">The ${x.slot || fmtTime(x.start)} tour left at <span class="num">${fmtTime(x.start)}</span> with ${esc(guideName(x.guideId))} and is full.</p>
+      <p class="t-l">${st.next && !st.dayEnded ? `Next tour at <span class="num tv-accent">${st.next}</span>, in <span class="num">${fmtCountdown(at(st.date, st.next) - t)}</span>.` : 'Please ask a guide when the next tour leaves.'}</p>`;
   } else if (layout === 'call') {
     const ms = at(st.date, st.called), before = t < ms;
     main = `<div class="tv-call"><div class="tv-call-text">
@@ -163,18 +170,19 @@ function renderTV() {
         <p class="t-xl num">${st.called}</p>
         <p class="t-l">${guides(st.called) ? `With ${guides(st.called)}. ` : ''}Please make your way to the waiting area.</p></div>
         <div class="tv-call-side">${tvGuideBadge(s, st.date, st.called, t, true)}<svg class="tv-arrow" viewBox="0 0 60 100" aria-hidden="true"><path d="M30 6 V82 M8 60 L30 90 L52 60" fill="none" stroke="currentColor" stroke-width="9" stroke-linecap="round" stroke-linejoin="round"/></svg></div></div>`;
+  } else if (st.dayEnded) {
+    main = `<p class="t-s tv-eyebrow">No more tours today</p><p class="t-l">Thank you for visiting.</p>
+      <p class="t-l">First tour tomorrow at <span class="tv-accent num">${st.slots[0] || ''}</span></p>`;
   } else if (st.next) {
     const left = at(st.date, st.next) - t, win = CONFIG.approachMin * MIN;
     const meter = layout === 'approach' ? `<div class="tv-meter" aria-hidden="true"><span style="width:${Math.max(0, Math.min(100, (win - left) / win * 100))}%"></span></div>` : '';
     main = `<p class="t-s tv-eyebrow">Next tour</p><p class="t-xl num">${st.next}</p>
       ${guides(st.next) ? `<p class="t-l">With ${guides(st.next)}</p>` : ''}
       <p class="t-l">Starts in <span class="num tv-accent">${fmtCountdown(left)}</span></p>${meter}${tvGuideBadge(s, st.date, st.next, t, false)}`;
-  } else if (currentPattern(s, st.date) === 'busy' && t < at(st.date, CONFIG.latestTour)) {
-    main = `<p class="t-s tv-eyebrow">Next tour</p><p class="t-l">Tours are leaving often today.</p>
-      <p class="t-l">Please ask a guide when the next tour leaves.</p>`;
   } else {
-    main = `<p class="t-s tv-eyebrow">No more tours today</p><p class="t-l">Thank you for visiting.</p>
-      <p class="t-l">First tour tomorrow at <span class="tv-accent num">${st.slots[0] || ''}</span></p>`;
+    // No time set and no guide has said the day is over: never claim "no more tours" by itself.
+    main = `<p class="t-s tv-eyebrow">Next tour</p>${currentPattern(s, st.date) === 'busy' ? '<p class="t-l">Tours are leaving often today.</p>' : ''}
+      <p class="t-l">Please ask a guide when the next tour leaves.</p>`;
   }
   const extra = st.extra ? `<p class="t-s tv-extra">An extra tour leaves at <span class="tv-accent num">${fmtTime(st.extra.plannedAt)}</span> with ${esc(guideName(st.extra.guideId))}. Ask a guide.</p>` : '';
   tv.dataset.s = layout;
@@ -182,7 +190,7 @@ function renderTV() {
   tv.toggleAttribute('data-nomedia', !tvShows('showMedia'));
   document.getElementById('tv-clock').textContent = fmtTime(t);
   document.getElementById('tv-main').innerHTML = main + extra;
-  document.getElementById('tv-media').setAttribute('aria-hidden', layout === 'call' || layout === 'departed');
+  document.getElementById('tv-media').setAttribute('aria-hidden', layout === 'call' || layout === 'departed' || layout === 'full');
   renderTVMedia(); renderTicker(st);
 }
 
@@ -197,7 +205,8 @@ async function syncTv() {
     tvPromo = r.promo || [];
     if (r.mediaV !== undefined && r.mediaV !== tvMediaV) await syncTvMedia(r.mediaV);
     server.patterns[dayKey(now())] = r.patterns || [];   // the day's tour pattern, so the TV shows the same times as the phone
-    saved.set('tt:tv', { day: dayKey(now()), settings: r.settings, guides: CONFIG.guides, tours: server.tours, promo: tvPromo, patterns: r.patterns || [] });
+    server.dayEnd[dayKey(now())] = !!r.dayEnd;
+    saved.set('tt:tv', { day: dayKey(now()), settings: r.settings, guides: CONFIG.guides, tours: server.tours, promo: tvPromo, patterns: r.patterns || [], dayEnd: !!r.dayEnd });
     renderTV();   // show the new answer now, not at the next one-second tick
   } catch (e) { /* no signal: keep showing the last answer */ }
 }
@@ -218,7 +227,7 @@ function loadTvCache() {
   server = freshServer(c.settings);
   CONFIG.guides = c.guides || [];
   tvPromo = c.promo || [];
-  if (c.day === dayKey(now())) { server.tours = c.tours || []; server.patterns[c.day] = c.patterns || []; }
+  if (c.day === dayKey(now())) { server.tours = c.tours || []; server.patterns[c.day] = c.patterns || []; server.dayEnd[c.day] = !!c.dayEnd; }
 }
 
 // ---------- phone ----------
