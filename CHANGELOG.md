@@ -2,6 +2,12 @@
 
 Newest first. Versions follow SemVer. Each entry records the live Apps Script deployment version.
 
+## [1.10.2] - 2026-12-24
+Pages only. Apps Script stays on version 13. Service worker cache: tour-timer-v21.
+- Fixed: after a release, reloading a page could still show the old version for up to 10 minutes, because GitHub Pages lets browsers reuse their copy that long (`max-age=600`) and `sw.js` accepted it. It now always checks for a newer file.
+- The TV checks for a new release every 5 minutes and reloads itself. Phones and the admin page switch to it when opened or reloaded, but never once someone has touched the page.
+- New `tests/update.test.js` (4 checks, with the same 10-minute rule as GitHub Pages).
+
 ## [1.10.1] - 2026-12-24
 Pages only. Apps Script stays on version 13. Service worker cache: tour-timer-v20.
 - "Your Guide" shows above the guide's photo (or initial circle) on the TV.

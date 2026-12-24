@@ -1312,5 +1312,16 @@ if (PAGE === 'tv') {
 if (PAGE === 'phone') { phoneLoad(); renderPhone(); syncPhone(); }
 if (PAGE === 'admin') { renderAdmin(); if (adminToken) adminLoad(); }
 // The offline copy of the pages (sw.js). Skipped when opened as a local file.
-if ('serviceWorker' in navigator && location.protocol !== 'file:') navigator.serviceWorker.register('sw.js').catch(() => {});
+// The TV also looks for a new release every 5 minutes and reloads itself, so nobody has to touch it.
+// Phones and admin reload themselves only just after opening, before anyone has touched the page, so typing is never lost.
+let checkForUpdate = () => {}, pageTouched = false;
+['pointerdown', 'keydown', 'input'].forEach(n => document.addEventListener(n, () => { pageTouched = true; }, { capture: true, once: true }));
+if ('serviceWorker' in navigator && location.protocol !== 'file:') {
+  if (navigator.serviceWorker.controller) navigator.serviceWorker.addEventListener('controllerchange', () => { if (PAGE === 'tv' || !pageTouched) location.reload(); }, { once: true });
+  navigator.serviceWorker.register('sw.js').then(reg => {
+    if (PAGE !== 'tv') return;
+    checkForUpdate = () => reg.update().catch(() => {});
+    setInterval(checkForUpdate, 5 * MIN);
+  }).catch(() => {});
+}
 setInterval(tick, 1000);

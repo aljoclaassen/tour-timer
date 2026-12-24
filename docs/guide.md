@@ -332,6 +332,17 @@ Each answer follows the six parts from the SOP.
 
 **If no photo shows.** Check that Settings has guide photos ticked, that a guide has taken the next tour, and that no tour is still in its join time.
 
+### I reloaded after an update and nothing changed. Why?
+**One-line answer.** The browser was reusing its saved copy, which GitHub allows for 10 minutes. Fixed on 24 December: pages now always check, and the TV reloads itself within about 5 minutes of a release going live.
+
+**Everyday picture.** Reading yesterday's newspaper because it was still on the table, instead of checking the letterbox.
+
+**Term.** A *cache* is a saved copy kept close by so pages open fast and work without signal.
+
+**Why the TV reloads itself but a phone in use does not.** A reload would wipe a half-typed guest count. A phone switches to the new version when it is opened or reloaded, before anyone taps.
+
+**If a page still looks old.** On a computer, press Ctrl+Shift+R: it skips every saved copy.
+
 ## 5. Common jobs
 
 | Job | How |
