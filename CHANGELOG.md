@@ -2,7 +2,8 @@
 
 Newest first. Versions follow SemVer. Each entry records the live Apps Script deployment version.
 
-## Unreleased
+## [1.8.0] - 2026-12-24
+Apps Script deployment: version 13 (24 December 2026, 10:47, `v1.8.0 TV colour schemes`), same deployment and web address. Pages: commit f010ac0. Service worker cache: tour-timer-v17. Api.gs, Code.gs and Core.gs loaded from f010ac0 and checked identical.
 - **TV colour schemes.** Two more looks from "Tour Timer Branding Options" (26 October), alongside the current Sun disc: **Forest and mustard** (forest panel, mustard countdown, bar and spots) and **Earth and spots** (sand, olive and copper). Each works in light and dark. Chosen on the phone: More, TV screen, "TV colours". Kept in the Settings tab (`tvScheme`) so it lasts from day to day; the TV stays on Sun disc until one is chosen. A test link with `?scheme=forest` (or `earth`, `sun`) and `&theme=dark` shows a look on one screen only.
 - The spot colour now follows the scheme (`--spot`): black on Sun disc and Earth light, mustard on Forest, copper on Earth dark.
 - Tests: simple phone 20 (two new: scheme saved and shown on the TV; six looks rendered from test links). Service worker cache: tour-timer-v17.
