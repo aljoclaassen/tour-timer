@@ -64,7 +64,7 @@ const tvShows = what => tvTestMedia || !!server.settings[what];
 function tvGuideBadge(s, date, slot) {
   if (!tvShows('showPhotos') || !slot) return '';
   const a = slotTour(s, date, slot);
-  return a && a.guideId ? `<div class="tv-guide">${guideCircle(a.guideId)}<span class="t-l">${esc(guideName(a.guideId))}</span></div>` : '';
+  return a && a.guideId ? `<div class="tv-guide"><span class="tv-guide-lbl">Your Guide</span>${guideCircle(a.guideId)}<span class="t-l">${esc(guideName(a.guideId))}</span></div>` : '';
 }
 // The wording comes from config.js (tvBanners), so it can be changed without touching the code.
 const TV_BANNERS = Object.assign({ hourly: 'Tours leave every hour, on the half hour', half: 'Tours leave every half hour',

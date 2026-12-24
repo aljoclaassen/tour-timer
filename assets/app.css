@@ -399,3 +399,12 @@ input[aria-invalid="true"] { border-color: var(--danger); outline: 2px solid var
 .tv[data-guide][data-s="idle"]:not([data-nomedia]) .tv-guide { flex-direction: row; justify-content: flex-start; gap: 1.6cqw; }
 .tv[data-guide][data-s="idle"]:not([data-nomedia]) .tv-circle { width: 11cqw; height: 11cqw; }
 .tv[data-guide][data-s="idle"]:not([data-nomedia]) .tv-initial { font-size: 5.5cqw; }
+/* "Your Guide" above the photo. The photo is a touch smaller so label, photo and name all fit the panel. */
+.tv-guide-lbl { font-size: 3cqw; font-weight: 700; line-height: 1.1; }
+.tv .tv-guide { gap: .7cqw; }
+.tv[data-guide]:not([data-s="call"])[data-nomedia] .tv-guide .tv-circle { width: 22cqw; height: 22cqw; }
+.tv[data-guide][data-s="idle"]:not([data-nomedia]) .tv-guide { display: grid; grid-template-columns: auto minmax(0, 1fr); justify-items: start; align-items: center; gap: .6cqw 1.6cqw; }
+.tv[data-guide][data-s="idle"]:not([data-nomedia]) .tv-guide-lbl { grid-column: 1 / -1; font-size: 2.4cqw; }
+.tv[data-guide][data-s="idle"]:not([data-nomedia]) .tv-next { gap: .8cqw; }
+.tv[data-guide][data-s="idle"]:not([data-nomedia]) .tv-next-text { gap: .8cqw; }
+.tv[data-guide][data-s="idle"]:not([data-nomedia]) .tv-guide .tv-circle { width: 10cqw; height: 10cqw; }

@@ -2,6 +2,10 @@
 
 Newest first. Versions follow SemVer. Each entry records the live Apps Script deployment version.
 
+## [1.10.1] - 2026-12-24
+Pages only. Apps Script stays on version 13. Service worker cache: tour-timer-v20.
+- "Your Guide" shows above the guide's photo (or initial circle) on the TV.
+
 ## [1.10.0] - 2026-12-24
 Pages only. Apps Script stays on version 13. Service worker cache: tour-timer-v19.
 - **Guide photo shown for longer.** The next guide's photo (or initial circle) shows as soon as the last tour's join time is over, until their own tour starts. Before, only in the last 5 minutes (`guidePhotoMin`, now removed). A guide must have tapped their name for that tour.

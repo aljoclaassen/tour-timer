@@ -263,12 +263,14 @@ async function main() {
       day2(); photos.g2 = face; flags = { showMedia: media, showPhotos: true };
       const { context, p } = await tvOpen(at);
       const m = await p.evaluate(() => { const b = e => e.getBoundingClientRect(), box = b(document.getElementById('tv-main')), c = b(document.querySelector('.tv-circle'));
-        const out = [...document.querySelectorAll('#tv-main p, #tv-main img, #tv-main svg, #tv-main span.t-l')].filter(e => { const r = b(e); return r.top < box.top - 1 || r.bottom > box.bottom + 1 || r.right > box.right + 1 || r.left < box.left - 1; }).map(e => e.textContent.trim() || e.tagName);
+        const out = [...document.querySelectorAll('#tv-main p, #tv-main img, #tv-main svg, #tv-main span.t-l, #tv-main .tv-guide-lbl')].filter(e => { const r = b(e); return r.top < box.top - 1 || r.bottom > box.bottom + 1 || r.right > box.right + 1 || r.left < box.left - 1; }).map(e => e.textContent.trim() || e.tagName);
         const tm = b(document.querySelector('#tv-main .t-xl')); const rng = document.createRange(); rng.selectNodeContents(document.querySelector('#tv-main .t-xl')); const tr = rng.getBoundingClientRect();
-        return { share: c.width / innerWidth, out, clash: tr.right > c.left && tr.bottom > c.top && tr.top < c.bottom, foot: b(document.getElementById('tv')).bottom <= innerHeight + 1 }; });
+        const l = document.querySelector('.tv-guide-lbl');
+        return { label: l.textContent, above: b(l).bottom <= c.top + 1, share: c.width / innerWidth, out, clash: tr.right > c.left && tr.bottom > c.top && tr.top < c.bottom, foot: b(document.getElementById('tv')).bottom <= innerHeight + 1 }; });
       await p.waitForTimeout(300); await p.screenshot({ path: path.join(__dirname, `tv-photo-${media ? 'media' : 'nomedia'}-${at.replace(':', '')}.png`) });
+      assert.ok(m.label === 'Your Guide' && m.above, `${at} media ${media}: label not above the photo`);
       assert.deepStrictEqual(m.out, [], `${at} media ${media}: cut off`); assert.ok(!m.clash, `${at} media ${media}: photo over the time`);
-      if (!media) assert.ok(m.share > 0.22, `${at}: photo is ${m.share} of the width`);
+      if (!media) assert.ok(m.share > 0.2, `${at}: photo is ${m.share} of the width`);
       await context.close(); } });
   await test('with no next time set, "You can still join" does not claim it was the last tour', async () => {
     reset(); store.append([{ uid: 'q1', type: 'pattern', ts: FIXED - 3600000, actor: 'admin', day: today, date: today, pattern: 'busy' },
