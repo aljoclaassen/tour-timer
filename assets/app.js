@@ -1324,4 +1324,20 @@ if ('serviceWorker' in navigator && location.protocol !== 'file:') {
     setInterval(checkForUpdate, 5 * MIN);
   }).catch(() => {});
 }
+// Some TV browsers do not run sw.js. So the TV also reads the release name from sw.js itself, shortly after opening and every 5 minutes.
+// A new name: fetch every file fresh, remember the name, reload. Any failed step leaves the TV as it is and tries again later.
+const PAGE_FILES = ['tv.html', 'assets/app.css', 'assets/core.js', 'assets/config.js', 'assets/app.js'];
+async function refreshTvIfNew() {
+  try {
+    const r = await fetch(`sw.js?t=${Date.now()}`, { cache: 'no-store' });
+    const name = r.ok && ((await r.text()).match(/const CACHE = '([^']+)'/) || [])[1];
+    if (!name || saved.get('tt:release', '') === name) return;
+    const got = await Promise.all(PAGE_FILES.map(f => fetch(f, { cache: 'reload' })));
+    if (!got.every(x => x.ok)) return;
+    await Promise.all(got.map(x => x.text()));
+    saved.set('tt:release', name);
+    if (saved.get('tt:release', '') === name) location.reload();   // no reload where nothing can be remembered: it would never stop
+  } catch (e) { /* no signal */ }
+}
+if (PAGE === 'tv' && location.protocol !== 'file:') { setTimeout(refreshTvIfNew, 5000); setInterval(refreshTvIfNew, 5 * MIN); }
 setInterval(tick, 1000);

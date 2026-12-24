@@ -164,7 +164,7 @@ async function main() {
     const { context, p } = await open(); await p.waitForSelector('#sp-g-g1'); await p.click('#sp-pat-busy');
     await wait(() => ops.some(o => o.type === 'pattern' && o.pattern === 'busy'), 'busy saved');
     const tv = await context.newPage(); await tv.setViewportSize({ width: 1280, height: 720 }); await tv.clock.install({ time: FIXED }); await tv.goto(`${base}/tv.html`);
-    await tv.waitForFunction(() => /moving quickly/.test(document.getElementById('tv-ticker').textContent));
+    await tv.waitForFunction(() => document.getElementById('tv-ticker') && /moving quickly/.test(document.getElementById('tv-ticker').textContent));
     assert.ok(!/No more tours/.test(await tv.textContent('#tv-main')), 'TV says no more tours in busy mode');
     await tv.screenshot({ path: path.join(__dirname, 'tv-busy-banner.png') });
     await p.screenshot({ path: path.join(__dirname, 'simple-phone-375.png'), fullPage: true });
@@ -174,10 +174,10 @@ async function main() {
     await p.click('#sp-pat-hourly'); await timeBox(p); await p.fill('#sp-time', '10:45'); await p.click('#sp-settime'); await p.click('#sp-g-g1');
     await wait(() => ops.some(o => o.type === 'claim' && o.slot === '10:45'), 'claim at 10:45');
     const tv = await context.newPage(); await tv.setViewportSize({ width: 1280, height: 720 }); await tv.clock.install({ time: FIXED }); await tv.goto(`${base}/tv.html`);
-    await tv.waitForFunction(() => /short notice/.test(document.getElementById('tv-ticker').textContent));
+    await tv.waitForFunction(() => document.getElementById('tv-ticker') && /short notice/.test(document.getElementById('tv-ticker').textContent));
     const tv2 = await context.newPage(); await tv2.setViewportSize({ width: 1280, height: 720 }); await tv2.clock.install({ time: FIXED });
     await tv2.goto(`${base}/tv.html?at=11:50`);
-    await tv2.waitForFunction(() => /every hour, on the half hour/.test(document.getElementById('tv-ticker').textContent));
+    await tv2.waitForFunction(() => document.getElementById('tv-ticker') && /every hour, on the half hour/.test(document.getElementById('tv-ticker').textContent));
     await context.close(); });
   await test('started by accident: Undo start brings the 10:30 tour back, the time can be set again, and Cancel frees it', async () => {
     const { context, p } = await open(); await p.waitForSelector('#sp-g-g1');

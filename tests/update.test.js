@@ -29,6 +29,12 @@ const test = async (name, fn) => { try { await fn(); passed++; console.log('PASS
   await test('the TV reloads itself when it finds a new release', async () => {
     const { context, p } = await open('tv.html'); release = 2; await p.evaluate(() => checkForUpdate());
     await p.waitForFunction(() => window.RELEASE === 2, null, { timeout: 15000 }); await context.close(); });
+  await test('a TV browser without service workers also updates itself, once, and then stays put', async () => {
+    release = 1; const context = await browser.newContext({ serviceWorkers: 'block' }), p = await context.newPage(); let loads = 0; p.on('load', () => loads++);
+    await p.goto(`${base}/tv.html`); await p.waitForFunction(() => localStorage.getItem('tt:release') !== null, null, { timeout: 15000 }); await p.waitForTimeout(1500);
+    release = 2; loads = 0; await p.evaluate(() => { refreshTvIfNew(); });
+    await p.waitForFunction(() => window.RELEASE === 2, null, { timeout: 15000 }); await p.waitForTimeout(7000);
+    assert.strictEqual(loads, 1, 'reloaded ' + loads + ' times'); await context.close(); });
   await test('without signal the page still opens from the saved copy', async () => {
     const { context, p } = await open('simple.html'); await context.setOffline(true); await p.reload();
     assert.strictEqual(await p.evaluate(() => window.RELEASE), 1); await context.close(); });

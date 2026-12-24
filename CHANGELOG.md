@@ -2,6 +2,10 @@
 
 Newest first. Versions follow SemVer. Each entry records the live Apps Script deployment version.
 
+## [1.10.4] - 2026-12-24
+Pages only. Apps Script stays on version 13. Service worker cache: tour-timer-v23.
+- Fixed: the TV's self-update relied on the service worker, which some browsers do not run. The TV now also reads the release name itself (5 seconds after opening, then every 5 minutes), fetches the new files and reloads once. Test added with service workers blocked (`tests/update.test.js`, 5 checks).
+
 ## [1.10.3] - 2026-12-24
 Pages only. Apps Script stays on version 13. Service worker cache: tour-timer-v22.
 - On the "Please make your way to the waiting area" screen the guide's photo sits left of the arrow and is now the same size as on the Next tour screen (it grew from 22% to 24% of the width before). Test added for both.
