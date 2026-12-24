@@ -151,9 +151,9 @@ async function main() {
     assert.strictEqual(photos.g2, undefined);
     await context.close(); });
   reset(); addOps('half');
-  await test('TV: with nothing added the strip shows the pattern banner, there is no guide circle 10 minutes before, and the slide panel is blank', async () => {
+  await test('TV: with nothing added the strip shows the pattern banner, the next guide already shows 10 minutes before, and the slide panel is blank', async () => {
     const { context, p } = await tvOpen('09:50');
-    assert.strictEqual(await p.locator('.tv-guide').count(), 0);
+    assert.strictEqual(await p.locator('.tv-guide').count(), 1);
     assert.strictEqual(await p.locator('.tv-empty').count(), 1);
     const seen = await strip(p); assert.ok(after(seen, 'Tours leave every half hour', ALWAYS), seen.join(' | '));
     await context.close(); });
@@ -244,6 +244,40 @@ async function main() {
     await p.waitForSelector('text=instead of the tour line');
     assert.ok(items.find(x => x.message === 'Feeding time 14:00').replace === true);
     await context.close(); });
+  // A 09:30 tour that left at 09:33 (join time ends 09:48), and the 10:30 taken by the next guide.
+  const day2 = () => { reset(); const early = FIXED - 60 * 60000, op = o => Object.assign({ ts: early, day: today }, o);
+    store.append([op({ uid: 'p2', type: 'pattern', actor: 'admin', date: today, pattern: 'hourly' }),
+      op({ uid: 'n1', type: 'claim', actor: 'g1', tourId: 'n1', date: today, slot: '09:30' }),
+      op({ uid: 'n2', type: 'start', actor: 'g1', tourId: 'n1', time: new Date('2026-12-18T09:33:00+02:00').getTime(), startFrom: 'start', walkIns: true, pub: 4 }),
+      op({ uid: 'n3', type: 'claim', actor: 'g2', tourId: 'n2', date: today, slot: '10:30' })]); };
+  await test('photo timing: none while guests can still join the 09:30; the 10:30 guide shows from the minute the join time ends', async () => {
+    day2(); flags = { showMedia: false, showPhotos: true };
+    for (const [at, layout, n] of [['09:45', 'departed', 0], ['09:49', 'idle', 1], ['10:20', 'approach', 1], ['10:27', 'call', 1]]) {
+      const { context, p } = await tvOpen(at);
+      assert.strictEqual(await p.getAttribute('#tv', 'data-s'), layout, at); assert.strictEqual(await p.locator('.tv-guide').count(), n, at);
+      if (n) assert.ok((await p.textContent('.tv-guide')).includes('Pieter'));
+      await context.close(); } });
+  await test('photo size: about a quarter of the screen wide with media off; nothing cut off on any screen, media on or off', async () => {
+    const face = await (async () => { const q = await browser.newPage(); const u = await q.evaluate(() => { const c = document.createElement('canvas'); c.width = c.height = 240; const x = c.getContext('2d'); x.fillStyle = '#605c62'; x.fillRect(0, 0, 240, 240); x.fillStyle = '#c5ae86'; x.beginPath(); x.arc(120, 100, 55, 0, 7); x.fill(); x.beginPath(); x.arc(120, 250, 95, 0, 7); x.fill(); return c.toDataURL('image/jpeg', .8); }); await q.close(); return u; })();
+    for (const media of [false, true]) for (const at of ['09:49', '10:20', '10:27']) {
+      day2(); photos.g2 = face; flags = { showMedia: media, showPhotos: true };
+      const { context, p } = await tvOpen(at);
+      const m = await p.evaluate(() => { const b = e => e.getBoundingClientRect(), box = b(document.getElementById('tv-main')), c = b(document.querySelector('.tv-circle'));
+        const out = [...document.querySelectorAll('#tv-main p, #tv-main img, #tv-main svg, #tv-main span.t-l')].filter(e => { const r = b(e); return r.top < box.top - 1 || r.bottom > box.bottom + 1 || r.right > box.right + 1 || r.left < box.left - 1; }).map(e => e.textContent.trim() || e.tagName);
+        const tm = b(document.querySelector('#tv-main .t-xl')); const rng = document.createRange(); rng.selectNodeContents(document.querySelector('#tv-main .t-xl')); const tr = rng.getBoundingClientRect();
+        return { share: c.width / innerWidth, out, clash: tr.right > c.left && tr.bottom > c.top && tr.top < c.bottom, foot: b(document.getElementById('tv')).bottom <= innerHeight + 1 }; });
+      await p.waitForTimeout(300); await p.screenshot({ path: path.join(__dirname, `tv-photo-${media ? 'media' : 'nomedia'}-${at.replace(':', '')}.png`) });
+      assert.deepStrictEqual(m.out, [], `${at} media ${media}: cut off`); assert.ok(!m.clash, `${at} media ${media}: photo over the time`);
+      if (!media) assert.ok(m.share > 0.22, `${at}: photo is ${m.share} of the width`);
+      await context.close(); } });
+  await test('with no next time set, "You can still join" does not claim it was the last tour', async () => {
+    reset(); store.append([{ uid: 'q1', type: 'pattern', ts: FIXED - 3600000, actor: 'admin', day: today, date: today, pattern: 'busy' },
+      { uid: 'q2', type: 'claim', ts: FIXED - 3000000, actor: 'g1', day: today, tourId: 'q', date: today, slot: '09:40' },
+      { uid: 'q3', type: 'start', ts: FIXED - 600000, actor: 'g1', day: today, tourId: 'q', time: FIXED - 600000, startFrom: 'start', walkIns: true, pub: 3 }]);
+    const { context, p } = await tvOpen('09:45'); const t = await p.textContent('#tv-main');
+    assert.ok(/still join/.test(t) && !/last tour/i.test(t) && /ask a guide/i.test(t), t);
+    await context.close(); });
+
   await browser.close(); server.close();
   console.log(`\n${passed} passed`);
 }

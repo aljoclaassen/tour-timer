@@ -49,7 +49,7 @@ With two phones and the TV, using the sample guide codes in the Guides tab:
 - [ ] Close today and send the report: the email arrives with a CSV and PDF, filed in Drive; the Tours and Change log tabs fill in.
 - [ ] Admin, Settings: with both TV switches off, the TV shows only the timer and the strip. Tick them, save: within a minute the media panel and guide circles appear. `tv.html?media=1` shows them on one screen even while they are off.
 - [ ] Admin, TV media tab: add a photo for one guide, add a message, add a slide with a picture. Within a minute the TV shows them; hide or delete them and they go.
-- [ ] A guide with no photo shows a coloured circle on the TV in the 5 minutes before their tour; the guide with a photo shows the photo.
+- [ ] A guide with no photo shows a coloured circle on the TV once the last tour's join time is over; the guide with a photo shows the photo.
 - [ ] The bottom strip of the TV shows the banner for the pattern chosen on the phone; a message added on the admin page takes over until it is hidden.
 - [ ] Start now with the guest box empty: refused and the box is highlighted. Enter 0: it starts.
 - [ ] Admin, TV media: Add photo opens the crop window; drag and zoom, Save photo; the circle shows the lined-up face.

@@ -2,6 +2,14 @@
 
 Newest first. Versions follow SemVer. Each entry records the live Apps Script deployment version.
 
+## [1.10.0] - 2026-12-24
+Pages only. Apps Script stays on version 13. Service worker cache: tour-timer-v19.
+- **Guide photo shown for longer.** The next guide's photo (or initial circle) shows as soon as the last tour's join time is over, until their own tour starts. Before, only in the last 5 minutes (`guidePhotoMin`, now removed). A guide must have tapped their name for that tour.
+- **Guide photo much bigger.** About a quarter of the screen wide with the media panel off, beside the time, with the name under it. With the media panel on it shrinks so the time stays the biggest item.
+- New photos are saved up to 480 pixels square (was 240), so they stay sharp at the new size. Photos saved before this need adding again to gain the sharpness.
+- Fixed: with no next time set, "You can still join" said "That was the last tour today". It now asks guests to ask a guide, unless a guide has ended the day.
+- Tests: media 22 (three new: photo timing, photo size and nothing cut off, no false last-tour line).
+
 ## [1.9.0] - 2026-12-24
 Pages only: commit e571014. Apps Script stays on version 13. Service worker cache: tour-timer-v18.
 - **Bold by default; Bright removed.** The TV's big time is bold (700) and its main lines semi-bold (600) on every look and colour scheme. The Bright button is gone from the phone; an old Bright setting is ignored. Bright's other effects (hiding the spots, narrowing or hiding the media panel) go with it.

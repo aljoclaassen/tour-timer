@@ -60,10 +60,9 @@ function guideCircle(id) {
 // Media panel and guide photos are switched on or off on the admin page (Settings). tv.html?media=1 shows both on one screen only, for testing.
 const tvTestMedia = params.get('media') === '1';
 const tvShows = what => tvTestMedia || !!server.settings[what];
-// The guide of the next tour, shown from CONFIG.guidePhotoMin minutes before it leaves (and while guests are called).
-function tvGuideBadge(s, date, slot, t, force) {
-  if (!tvShows('showPhotos')) return '';
-  if (!slot || (!force && at(date, slot) - t > CONFIG.guidePhotoMin * MIN)) return '';
+// The guide of the next tour. Shown whenever the TV shows that tour: from the end of the last tour's join time until this one starts.
+function tvGuideBadge(s, date, slot) {
+  if (!tvShows('showPhotos') || !slot) return '';
   const a = slotTour(s, date, slot);
   return a && a.guideId ? `<div class="tv-guide">${guideCircle(a.guideId)}<span class="t-l">${esc(guideName(a.guideId))}</span></div>` : '';
 }
@@ -148,8 +147,8 @@ function renderTV() {
   if (!tv.dataset.built) buildTV();
   const s = server, t = now(), st = tvStatus(s, t), layout = tvLayout(st, t);
   const guides = sl => slotGuides(s, st.date, sl);
-  const nextLine = st.next ? `Next tour <span class="tv-accent num">${st.next}</span>${guides(st.next) ? ` with ${guides(st.next)}` : ''} · in <span class="num">${fmtCountdown(at(st.date, st.next) - t)}</span>`
-    : 'That was the last tour today';
+  const nextLine = st.next && !st.dayEnded ? `Next tour <span class="tv-accent num">${st.next}</span>${guides(st.next) ? ` with ${guides(st.next)}` : ''} · in <span class="num">${fmtCountdown(at(st.date, st.next) - t)}</span>`
+    : st.dayEnded ? 'That was the last tour today' : 'Please ask a guide when the next tour leaves';
   let main;
   if (layout === 'departed') {
     const x = st.joining, left = x.start + st.join - t, pct = Math.max(0, Math.min(100, left / st.join * 100));
@@ -166,21 +165,22 @@ function renderTV() {
       <p class="t-l">The ${x.slot || fmtTime(x.start)} tour left at <span class="num">${fmtTime(x.start)}</span> with ${esc(guideName(x.guideId))} and is full.</p>
       <p class="t-l">${st.next && !st.dayEnded ? `Next tour at <span class="num tv-accent">${st.next}</span>, in <span class="num">${fmtCountdown(at(st.date, st.next) - t)}</span>.` : 'Please ask a guide when the next tour leaves.'}</p>`;
   } else if (layout === 'call') {
-    const ms = at(st.date, st.called), before = t < ms;
+    const ms = at(st.date, st.called), before = t < ms, callBadge = tvGuideBadge(s, st.date, st.called);
     main = `<div class="tv-call"><div class="tv-call-text">
         <p class="t-l">${before ? `Tour starts in <span class="num tv-accent">${fmtCountdown(ms - t)}</span>` : 'Tour starting now'}</p>
         <p class="t-xl num">${st.called}</p>
-        <p class="t-l">${guides(st.called) ? `With ${guides(st.called)}. ` : ''}Please make your way to the waiting area.</p></div>
-        <div class="tv-call-side">${tvGuideBadge(s, st.date, st.called, t, true)}<svg class="tv-arrow" viewBox="0 0 60 100" aria-hidden="true"><path d="M30 6 V82 M8 60 L30 90 L52 60" fill="none" stroke="currentColor" stroke-width="9" stroke-linecap="round" stroke-linejoin="round"/></svg></div></div>`;
+        <p class="t-l">${guides(st.called) && !callBadge ? `With ${guides(st.called)}. ` : ''}Please make your way to the waiting area.</p></div>
+        <div class="tv-call-side">${callBadge}<svg class="tv-arrow" viewBox="0 0 60 100" aria-hidden="true"><path d="M30 6 V82 M8 60 L30 90 L52 60" fill="none" stroke="currentColor" stroke-width="9" stroke-linecap="round" stroke-linejoin="round"/></svg></div></div>`;
   } else if (st.dayEnded) {
     main = `<p class="t-s tv-eyebrow">No more tours today</p><p class="t-l">Thank you for visiting.</p>
       <p class="t-l">First tour tomorrow at <span class="tv-accent num">${st.slots[0] || ''}</span></p>`;
   } else if (st.next) {
     const left = at(st.date, st.next) - t, win = CONFIG.approachMin * MIN;
     const meter = layout === 'approach' ? `<div class="tv-meter" aria-hidden="true"><span style="width:${Math.max(0, Math.min(100, (win - left) / win * 100))}%"></span></div>` : '';
-    main = `<p class="t-s tv-eyebrow">Next tour</p><p class="t-xl num">${st.next}</p>
-      ${guides(st.next) ? `<p class="t-l">With ${guides(st.next)}</p>` : ''}
-      <p class="t-l">Starts in <span class="num tv-accent">${fmtCountdown(left)}</span></p>${meter}${tvGuideBadge(s, st.date, st.next, t, false)}`;
+    const badge = tvGuideBadge(s, st.date, st.next);   // the name sits under the photo, so the "With" line is not needed as well
+    main = `<div class="tv-next"><div class="tv-next-text"><p class="t-s tv-eyebrow">Next tour</p><p class="t-xl num">${st.next}</p>
+      ${guides(st.next) && !badge ? `<p class="t-l">With ${guides(st.next)}</p>` : ''}
+      <p class="t-l">Starts in <span class="num tv-accent">${fmtCountdown(left)}</span></p>${meter}</div>${badge}</div>`;
   } else {
     // No time set and no guide has said the day is over: never claim "no more tours" by itself.
     main = `<p class="t-s tv-eyebrow">Next tour</p>${currentPattern(s, st.date) === 'busy' ? '<p class="t-l">Tours are leaving often today.</p>' : ''}
@@ -192,6 +192,7 @@ function renderTV() {
   tv.toggleAttribute('data-nomedia', !tvShows('showMedia'));
   document.getElementById('tv-clock').textContent = fmtTime(t);
   document.getElementById('tv-main').innerHTML = main + extra;
+  tv.toggleAttribute('data-guide', main.includes('class="tv-guide"'));
   document.getElementById('tv-media').setAttribute('aria-hidden', layout === 'call' || layout === 'departed' || layout === 'full');
   renderTVMedia(); renderTicker(st);
 }
@@ -796,8 +797,8 @@ function cropPhoto(file) {
       z.addEventListener('input', () => { zoom = Number(z.value); draw(); });
       const done = out => { box.remove(); resolve(out); };
       const save = () => {
-        for (const size of [240, 200, 160]) { const o = document.createElement('canvas'); o.width = o.height = size; paint(o.getContext('2d'), size);
-          for (const q of [0.85, 0.72, 0.6, 0.48]) { const d = o.toDataURL('image/jpeg', q); if (d.length <= IMG_MAX_CHARS) return done(d); } }
+        for (const size of [480, 400, 320, 240, 160]) { const o = document.createElement('canvas'); o.width = o.height = size; paint(o.getContext('2d'), size);
+          for (const q of [0.85, 0.75, 0.65]) { const d = o.toDataURL('image/jpeg', q); if (d.length <= IMG_MAX_CHARS) return done(d); } }
         reject(new Error('That picture could not be made small enough.')); box.remove();
       };
       box.querySelector('#crop-ok').addEventListener('click', save);
@@ -823,7 +824,7 @@ function mediaHtml() {
   const circle = g => g.img ? `<img class="ad-circle" src="${g.img}" alt="">` : `<span class="ad-circle ad-initial" aria-hidden="true">${esc(g.name.charAt(0).toUpperCase())}</span>`;
   return `<div class="stack">
     <div class="card stack"><h3>Guide photos</h3>
-      <p class="hint">Shown on the TV from ${CONFIG.guidePhotoMin} minutes before the guide's tour. A guide with no photo shows a coloured circle with their first letter. Each guide must know their photo will be public.</p>
+      <p class="hint">Shown on the TV as soon as the last tour's join time is over, until the guide's own tour starts. A guide with no photo shows a coloured circle with their first letter. Each guide must know their photo will be public.</p>
       ${m.guides.filter(g => g.active).map(g => `<div class="ad-row">${circle(g)}<span class="ad-grow"><strong>${esc(g.name)}</strong></span>
         <label class="btn small" for="ph-${esc(g.id)}">${g.img ? 'Change photo' : 'Add photo'}</label><input class="ad-file" type="file" accept="image/*" id="ph-${esc(g.id)}" data-photo="${esc(g.id)}">
         ${g.img ? `<button class="btn small" data-act="photodel" data-id="${esc(g.id)}">Remove</button>` : ''}</div>`).join('') || '<p class="muted">No guides yet. Add them in the Guides tab of the Sheet.</p>'}

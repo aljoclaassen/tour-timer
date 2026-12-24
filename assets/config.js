@@ -12,7 +12,6 @@ Object.assign(CONFIG, {
   approachMin: 15,            // the TV enlarges the timer and shrinks the media this long before a tour
   slideSec: 8,                // each media slide shows this long
   tvScheme: 'sun',            // TV colours: sun (Sun disc), forest (Forest and mustard) or earth (Earth and spots). The phone's TV screen buttons change it.
-  guidePhotoMin: 5,           // the TV shows the next guide's photo or initial this long before a tour
   tvBanners: {                // the bottom strip of the TV, for each tour choice on the phone
     hourly: 'Tours leave every hour, on the half hour',
     half: 'Tours leave every half hour',

@@ -323,6 +323,15 @@ Each answer follows the six parts from the SOP.
 ### Do guides have to enter the number of guests?
 **One-line answer.** Yes. Start now asks for it first; enter 0 if nobody came. The daily report's guest totals depend on it.
 
+### When does a guide's photo show on the TV?
+**One-line answer.** From the moment the last tour's 15-minute join time is over until the guide's own tour starts, as long as the guide has tapped their name for that tour.
+
+**Everyday picture.** An airport gate screen: once one flight has closed, the next flight's crew goes up.
+
+**Why not during "You can still join".** That screen is about the tour that just left; a second guide's face there would confuse guests.
+
+**If no photo shows.** Check that Settings has guide photos ticked, that a guide has taken the next tour, and that no tour is still in its join time.
+
 ## 5. Common jobs
 
 | Job | How |

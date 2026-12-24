@@ -379,3 +379,23 @@ input[aria-invalid="true"] { border-color: var(--danger); outline: 2px solid var
 .crop canvas:active { cursor: grabbing; }
 .crop-zoom { display: grid; gap: var(--sp-1); font-weight: 600; }
 .crop-zoom input { width: 100%; min-height: 44px; }
+
+/* Next guide's photo (24 Dec 2026): large, beside the time, with the name under it.
+   With the media panel on, the photo gives way so the time stays the biggest thing on the screen. */
+.tv-next { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 3cqw; align-items: center; }
+.tv-next-text { display: grid; gap: 1.4cqw; min-width: 0; }
+.tv .tv-guide { flex-direction: column; gap: 1cqw; margin: 0; text-align: center; }
+.tv .tv-guide .t-l { font-size: 4cqw; }
+.tv .tv-guide .tv-circle { width: 24cqw; height: 24cqw; }
+.tv .tv-guide .tv-initial { font-size: 12cqw; font-weight: 700; }
+.tv[data-guide] .tv-main::before { display: none !important; }
+.tv[data-guide] .tv-call { align-items: center; }
+.tv[data-guide] .tv-call-side { grid-auto-flow: column; align-items: center; gap: 2.5cqw; }
+.tv[data-guide][data-nomedia][data-s="idle"] .t-xl { font-size: 14cqw; }
+.tv[data-guide][data-nomedia][data-s="idle"] .tv-main .t-l { font-size: 4cqw; }
+.tv[data-guide][data-s="approach"]:not([data-nomedia]) .t-xl { font-size: 11cqw; }
+.tv[data-guide][data-s="approach"]:not([data-nomedia]) .tv-circle { width: 18cqw; height: 18cqw; }
+.tv[data-guide][data-s="idle"]:not([data-nomedia]) .tv-next { grid-template-columns: minmax(0, 1fr); gap: 1.4cqw; }
+.tv[data-guide][data-s="idle"]:not([data-nomedia]) .tv-guide { flex-direction: row; justify-content: flex-start; gap: 1.6cqw; }
+.tv[data-guide][data-s="idle"]:not([data-nomedia]) .tv-circle { width: 11cqw; height: 11cqw; }
+.tv[data-guide][data-s="idle"]:not([data-nomedia]) .tv-initial { font-size: 5.5cqw; }
