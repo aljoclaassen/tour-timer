@@ -259,6 +259,7 @@ async function main() {
       await context.close(); } });
   await test('photo size: about a quarter of the screen wide with media off; nothing cut off on any screen, media on or off', async () => {
     const face = await (async () => { const q = await browser.newPage(); const u = await q.evaluate(() => { const c = document.createElement('canvas'); c.width = c.height = 240; const x = c.getContext('2d'); x.fillStyle = '#605c62'; x.fillRect(0, 0, 240, 240); x.fillStyle = '#c5ae86'; x.beginPath(); x.arc(120, 100, 55, 0, 7); x.fill(); x.beginPath(); x.arc(120, 250, 95, 0, 7); x.fill(); return c.toDataURL('image/jpeg', .8); }); await q.close(); return u; })();
+    const sizes = [];
     for (const media of [false, true]) for (const at of ['09:49', '10:20', '10:27']) {
       day2(); photos.g2 = face; flags = { showMedia: media, showPhotos: true };
       const { context, p } = await tvOpen(at);
@@ -266,12 +267,15 @@ async function main() {
         const out = [...document.querySelectorAll('#tv-main p, #tv-main img, #tv-main svg, #tv-main span.t-l, #tv-main .tv-guide-lbl')].filter(e => { const r = b(e); return r.top < box.top - 1 || r.bottom > box.bottom + 1 || r.right > box.right + 1 || r.left < box.left - 1; }).map(e => e.textContent.trim() || e.tagName);
         const tm = b(document.querySelector('#tv-main .t-xl')); const rng = document.createRange(); rng.selectNodeContents(document.querySelector('#tv-main .t-xl')); const tr = rng.getBoundingClientRect();
         const l = document.querySelector('.tv-guide-lbl');
-        return { label: l.textContent, above: b(l).bottom <= c.top + 1, share: c.width / innerWidth, out, clash: tr.right > c.left && tr.bottom > c.top && tr.top < c.bottom, foot: b(document.getElementById('tv')).bottom <= innerHeight + 1 }; });
+        const ar = document.querySelector('.tv-arrow'), a = ar && b(ar);
+        return { left: !a || (c.right < a.left && c.top < a.bottom && c.bottom > a.top), label: l.textContent, above: b(l).bottom <= c.top + 1, share: c.width / innerWidth, out, clash: tr.right > c.left && tr.bottom > c.top && tr.top < c.bottom, foot: b(document.getElementById('tv')).bottom <= innerHeight + 1 }; });
       await p.waitForTimeout(300); await p.screenshot({ path: path.join(__dirname, `tv-photo-${media ? 'media' : 'nomedia'}-${at.replace(':', '')}.png`) });
+      assert.ok(m.left, `${at} media ${media}: photo is not left of the arrow`); if (!media) sizes.push(Math.round(m.share * 1000));
       assert.ok(m.label === 'Your Guide' && m.above, `${at} media ${media}: label not above the photo`);
       assert.deepStrictEqual(m.out, [], `${at} media ${media}: cut off`); assert.ok(!m.clash, `${at} media ${media}: photo over the time`);
       if (!media) assert.ok(m.share > 0.2, `${at}: photo is ${m.share} of the width`);
-      await context.close(); } });
+      await context.close(); }
+    assert.strictEqual(new Set(sizes).size, 1, 'photo changes size between screens: ' + sizes); });
   await test('with no next time set, "You can still join" does not claim it was the last tour', async () => {
     reset(); store.append([{ uid: 'q1', type: 'pattern', ts: FIXED - 3600000, actor: 'admin', day: today, date: today, pattern: 'busy' },
       { uid: 'q2', type: 'claim', ts: FIXED - 3000000, actor: 'g1', day: today, tourId: 'q', date: today, slot: '09:40' },

@@ -408,3 +408,6 @@ input[aria-invalid="true"] { border-color: var(--danger); outline: 2px solid var
 .tv[data-guide][data-s="idle"]:not([data-nomedia]) .tv-next { gap: .8cqw; }
 .tv[data-guide][data-s="idle"]:not([data-nomedia]) .tv-next-text { gap: .8cqw; }
 .tv[data-guide][data-s="idle"]:not([data-nomedia]) .tv-guide .tv-circle { width: 10cqw; height: 10cqw; }
+/* Call screen: photo on the left, arrow on its right, photo the same size as on the Next tour screen. */
+.tv[data-guide] .tv-call-side { display: flex; flex-direction: row; align-items: center; justify-content: flex-end; gap: 3cqw; }
+.tv[data-guide][data-s="call"] .tv-guide .tv-circle { width: 22cqw; height: 22cqw; }

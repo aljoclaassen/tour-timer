@@ -2,6 +2,10 @@
 
 Newest first. Versions follow SemVer. Each entry records the live Apps Script deployment version.
 
+## [1.10.3] - 2026-12-24
+Pages only. Apps Script stays on version 13. Service worker cache: tour-timer-v22.
+- On the "Please make your way to the waiting area" screen the guide's photo sits left of the arrow and is now the same size as on the Next tour screen (it grew from 22% to 24% of the width before). Test added for both.
+
 ## [1.10.2] - 2026-12-24
 Pages only. Apps Script stays on version 13. Service worker cache: tour-timer-v21.
 - Fixed: after a release, reloading a page could still show the old version for up to 10 minutes, because GitHub Pages lets browsers reuse their copy that long (`max-age=600`) and `sw.js` accepted it. It now always checks for a newer file.
