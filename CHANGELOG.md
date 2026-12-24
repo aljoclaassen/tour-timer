@@ -2,7 +2,8 @@
 
 Newest first. Versions follow SemVer. Each entry records the live Apps Script deployment version.
 
-## Unreleased
+## [1.9.0] - 2026-12-24
+Pages only: commit e571014. Apps Script stays on version 13. Service worker cache: tour-timer-v18.
 - **Bold by default; Bright removed.** The TV's big time is bold (700) and its main lines semi-bold (600) on every look and colour scheme. The Bright button is gone from the phone; an old Bright setting is ignored. Bright's other effects (hiding the spots, narrowing or hiding the media panel) go with it.
 - **Guests are required.** The phone's guest box is "Number of guests", with "Needed before you start. 0 if nobody came." Start now and Start at this time refuse an empty box and move to it; 0 is accepted. Step 2 ticks when filled.
 - **Crop window for guide photos.** On the admin page, choosing a guide photo opens "Line up the photo": drag to place the face in the circle, zoom with the slider (up to 4 times), Save photo or Cancel. Keyboard: arrows move, + and - zoom, Enter saves, Escape cancels. Saves a 240-pixel square JPEG as before.
