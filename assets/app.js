@@ -87,7 +87,7 @@ function applyTvLook() {
   tv.dataset.tv = theme === 'dark' ? 'dark' : 'light';
   const scheme = params.get('scheme') || st.tvScheme || CONFIG.tvScheme || 'sun';
   tv.dataset.scheme = scheme in TV_SCHEMES ? scheme : 'sun';
-  tv.toggleAttribute('data-bright', bright);
+  tv.removeAttribute('data-bright');   // Bright was removed on 24 Dec 2026: the type is bold on every look
 }
 
 // The frame is built once so the media and ticker keep running while the timer text updates every second.
@@ -762,6 +762,59 @@ function shrinkImage(file, maxW, maxH, square) {
     img.src = url;
   });
 }
+// Crop window for guide photos: drag to line up the face, zoom with the slider, then Save. The circle shows what the TV will show.
+// Keyboard: arrow keys move, + and - zoom, Enter saves, Escape cancels. Resolves with a small square JPEG, or null if cancelled.
+function cropPhoto(file) {
+  return new Promise((resolve, reject) => {
+    const url = URL.createObjectURL(file), img = new Image();
+    img.onerror = () => { URL.revokeObjectURL(url); reject(new Error('That file is not a picture the browser can open. Choose a JPEG or PNG.')); };
+    img.onload = () => {
+      URL.revokeObjectURL(url);
+      const S = 300, base = Math.max(S / img.width, S / img.height);
+      let zoom = 1, x = 0, y = 0;   // x, y: the picture's offset from centre, in window pixels
+      const box = document.createElement('div');
+      box.className = 'crop-back';
+      box.innerHTML = `<div class="crop" role="dialog" aria-modal="true" aria-labelledby="crop-h">
+          <h3 id="crop-h">Line up the photo</h3>
+          <p class="hint">Drag the photo so the face sits in the circle. Use the slider to zoom.</p>
+          <canvas id="crop-c" width="${S}" height="${S}" tabindex="0" aria-label="Photo to crop. Arrow keys move it, plus and minus zoom."></canvas>
+          <label class="crop-zoom">Zoom <input id="crop-z" type="range" min="1" max="4" step="0.01" value="1"></label>
+          <div class="row-flex"><button type="button" class="btn primary" id="crop-ok">Save photo</button><button type="button" class="btn" id="crop-no">Cancel</button></div>
+        </div>`;
+      document.body.appendChild(box);
+      const c = box.querySelector('#crop-c'), x2 = c.getContext('2d'), z = box.querySelector('#crop-z');
+      const clamp = () => { const sc = base * zoom, hw = (img.width * sc - S) / 2, hh = (img.height * sc - S) / 2; x = Math.max(-hw, Math.min(hw, x)); y = Math.max(-hh, Math.min(hh, y)); };
+      const paint = (ctx, size) => { const k = size / S, sc = base * zoom * k; ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, size, size);
+        ctx.drawImage(img, size / 2 + x * k - img.width * sc / 2, size / 2 + y * k - img.height * sc / 2, img.width * sc, img.height * sc); };
+      const draw = () => { clamp(); paint(x2, S);
+        x2.save(); x2.fillStyle = 'rgba(0,0,0,.55)'; x2.beginPath(); x2.rect(0, 0, S, S); x2.arc(S / 2, S / 2, S / 2 - 4, 0, Math.PI * 2, true); x2.fill('evenodd');
+        x2.strokeStyle = '#fff'; x2.lineWidth = 2; x2.beginPath(); x2.arc(S / 2, S / 2, S / 2 - 4, 0, Math.PI * 2); x2.stroke(); x2.restore(); };
+      let drag = null;
+      c.addEventListener('pointerdown', e => { drag = { px: e.clientX, py: e.clientY, x, y }; c.setPointerCapture(e.pointerId); });
+      c.addEventListener('pointermove', e => { if (!drag) return; const r = c.getBoundingClientRect(), k = S / r.width; x = drag.x + (e.clientX - drag.px) * k; y = drag.y + (e.clientY - drag.py) * k; draw(); });
+      c.addEventListener('pointerup', () => { drag = null; });
+      z.addEventListener('input', () => { zoom = Number(z.value); draw(); });
+      const done = out => { box.remove(); resolve(out); };
+      const save = () => {
+        for (const size of [240, 200, 160]) { const o = document.createElement('canvas'); o.width = o.height = size; paint(o.getContext('2d'), size);
+          for (const q of [0.85, 0.72, 0.6, 0.48]) { const d = o.toDataURL('image/jpeg', q); if (d.length <= IMG_MAX_CHARS) return done(d); } }
+        reject(new Error('That picture could not be made small enough.')); box.remove();
+      };
+      box.querySelector('#crop-ok').addEventListener('click', save);
+      box.querySelector('#crop-no').addEventListener('click', () => done(null));
+      box.addEventListener('keydown', e => {
+        const step = e.shiftKey ? 20 : 6;
+        if (e.key === 'Escape') { e.preventDefault(); done(null); }
+        else if (e.key === 'Enter' && e.target === c) { e.preventDefault(); save(); }
+        else if (e.target === c && ['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown'].includes(e.key)) { e.preventDefault();
+          x += e.key === 'ArrowLeft' ? -step : e.key === 'ArrowRight' ? step : 0; y += e.key === 'ArrowUp' ? -step : e.key === 'ArrowDown' ? step : 0; draw(); }
+        else if (e.target === c && (e.key === '+' || e.key === '=' || e.key === '-')) { e.preventDefault(); zoom = Math.max(1, Math.min(4, zoom + (e.key === '-' ? -0.1 : 0.1))); z.value = zoom; draw(); }
+      });
+      draw(); c.focus();
+    };
+    img.src = url;
+  });
+}
 const mediaBlank = () => ({ row: 0, message: '', show: true, from: '', until: '', order: '', img: undefined, preview: '' });
 function mediaHtml() {
   const m = ui.media;
@@ -823,7 +876,7 @@ async function mediaCall(payload, notice) {
 document.addEventListener('change', async e => {
   const f = e.target; if (!f.files || !f.files[0]) return;
   try {
-    if (f.dataset.photo) { const img = await shrinkImage(f.files[0], 240, 240, true); return mediaCall({ op: 'photoSave', guideId: f.dataset.photo, img }, 'Photo saved. The TV picks it up within a minute.'); }
+    if (f.dataset.photo) { const id = f.dataset.photo, img = await cropPhoto(f.files[0]); f.value = ''; if (!img) return; return mediaCall({ op: 'photoSave', guideId: id, img }, 'Photo saved. The TV picks it up within a minute.'); }
     if ('slide' in f.dataset) { const img = await shrinkImage(f.files[0], 960, 540, false); ui.mediaDraft.img = img; ui.mediaDraft.preview = img; ui.mediaDraft.message = (document.getElementById('m-msg') || {}).value || ''; ui.mediaError = ''; renderAdmin(); }
   } catch (err) { ui.mediaError = err.message; renderAdmin(); }
 });

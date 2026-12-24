@@ -107,7 +107,14 @@ async function main() {
   await test('admin: add a photo for a guide; it is shrunk to a small JPEG and kept', async () => {
     const { context, p } = await adminOpen();
     await p.setInputFiles('#ph-g1', png);
+    await p.waitForSelector('#crop-c');   // the crop window opens; drag and zoom, then save
+    const box = await p.locator('#crop-c').boundingBox();
+    await p.mouse.move(box.x + box.width / 2, box.y + box.height / 2); await p.mouse.down(); await p.mouse.move(box.x + box.width / 2 + 40, box.y + box.height / 2 + 10, { steps: 5 }); await p.mouse.up();
+    await p.locator('#crop-z').fill('2');
+    await p.screenshot({ path: path.join(__dirname, 'admin-crop-375.png') });
+    await p.click('#crop-ok');
     await p.waitForSelector('img.ad-circle'); 
+    assert.strictEqual(await p.locator('#crop-c').count(), 0, 'crop window closed');
     assert.ok(/^data:image\/jpeg;base64,/.test(photos.g1), 'a JPEG was stored');
     assert.ok(photos.g1.length <= 48000, 'photo size ' + photos.g1.length);
     assert.ok(await p.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth), 'sideways scrolling at 375 px');
@@ -134,6 +141,15 @@ async function main() {
     const { context, p } = await newPage(w, h);
     await p.goto(`${base}/tv.html?at=${at}`); await p.waitForSelector('#tv-main .t-xl, #tv-main p'); await p.waitForTimeout(400); return { context, p };
   };
+  await test('crop window: Cancel saves nothing; Escape also cancels', async () => {
+    reset();
+    const { context, p } = await adminOpen();
+    await p.setInputFiles('#ph-g2', png); await p.waitForSelector('#crop-c'); await p.click('#crop-no');
+    await p.waitForFunction(() => !document.getElementById('crop-c'));
+    await p.setInputFiles('#ph-g2', png); await p.waitForSelector('#crop-c'); await p.keyboard.press('Escape');
+    await p.waitForFunction(() => !document.getElementById('crop-c'));
+    assert.strictEqual(photos.g2, undefined);
+    await context.close(); });
   reset(); addOps('half');
   await test('TV: with nothing added the strip shows the pattern banner, there is no guide circle 10 minutes before, and the slide panel is blank', async () => {
     const { context, p } = await tvOpen('09:50');

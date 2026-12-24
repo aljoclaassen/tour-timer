@@ -20,7 +20,7 @@ function renderSimple(el) {
     ${pat ? '' : `<div class="stack sp-first"><span class="sp-lbl" id="sp-pat-lbl">First, choose today's tour times</span>${pats}</div>`}
     ${ended ? `<div class="sp-ended"><span><strong>No more tours today</strong> is showing on the TV.</span><button type="button" class="btn" id="sp-dayend-off" data-sact="dayend" data-on="false">Tours are running again</button></div>` : ''}
     <ol class="sp-steps" aria-label="How to start a tour">
-      ${needTime ? step(1, 'Set the tour time', false) : ''}${step(n0 + 1, 'Tap your name', !!guide)}${step(n0 + 2, 'Count guests (optional)', false)}${step(n0 + 3, 'Tap Start now when you leave', false)}</ol>
+      ${needTime ? step(1, 'Set the tour time', false) : ''}${step(n0 + 1, 'Tap your name', !!guide)}${step(n0 + 2, 'Enter the number of guests', String(sp.guests).trim() !== '')}${step(n0 + 3, 'Tap Start now when you leave', false)}</ol>
     <div class="sp-next" aria-live="polite">
       <span class="sp-lbl">Next tour</span>
       <span class="sp-time num" id="sp-time-show">${slot || '--:--'}</span>
@@ -33,10 +33,11 @@ function renderSimple(el) {
     </div>
     <div class="stack"><span class="sp-lbl" id="sp-who-lbl">${slot ? `${n0 + 1}. Tap your name to take the ${esc(slot)} tour` : `${n0 + 1}. Tap your name (set the time first)`}</span>
       <div class="sp-names" role="group" aria-labelledby="sp-who-lbl">${CONFIG.guides.map(nameBtn).join('')}</div></div>
-    <div class="field"><label class="sp-lbl" for="sp-guests">${n0 + 2}. Guests (optional)</label>
-      <input id="sp-guests" type="number" inputmode="numeric" min="0" max="${CONFIG.maxGuests}" value="${esc(sp.guests)}"></div>
+    <div class="field"><label class="sp-lbl" for="sp-guests">${n0 + 2}. Number of guests</label>
+      <input id="sp-guests" type="number" inputmode="numeric" min="0" max="${CONFIG.maxGuests}" required aria-required="true" value="${esc(sp.guests)}">
+      <span class="hint">Needed before you start. 0 if nobody came.</span></div>
     ${lastStartHtml(s, date, t)}
-    <details class="sp-more"${sp.moreOpen ? ' open' : ''}><summary>More: already left, cancel, tour times, end of day, TV</summary>
+    <details class="sp-more"${sp.moreOpen ? ' open' : ''}><summary>More: already left, cancel, tour times, end of day, TV look and colours</summary>
       <div class="stack">
         ${v.tour ? `<div class="field"><span class="sp-lbl">Already left without tapping Start?</span>
           <div class="row-flex"><input id="sp-left" type="time" max="${fmtTime(t)}" value="${esc(sp.leftAt)}" aria-label="Time the tour left">
@@ -69,12 +70,12 @@ function lookHtml(s) {
   const scheme = cur.scheme || st.tvScheme || CONFIG.tvScheme || 'sun';
   const b = (id, label, on, theme, bright, sch) => `<button type="button" class="btn small" id="${id}" data-sact="look" data-theme="${theme}" data-bright="${bright}" data-scheme="${sch}" aria-pressed="${on}">${label}</button>`;
   const th = cur.theme === 'dark' ? 'dark' : 'light';
-  return `<div class="stack sp-look"><span class="sp-lbl">TV screen</span>
+  return `<div class="stack sp-look"><span class="sp-lbl">TV screen: light or dark</span>
     <div class="row-flex">${b('sp-look-light', 'Light', th === 'light', 'light', cur.bright, scheme)}${b('sp-look-dark', 'Dark', th === 'dark', 'dark', cur.bright, scheme)}
-      ${b('sp-look-bright', cur.bright ? 'Bright: on' : 'Bright: off', cur.bright, th, !cur.bright, scheme)}</div>
-    <span class="sp-lbl">TV colours</span>
+</div>
+    <span class="sp-lbl">TV colour scheme</span>
     <div class="row-flex">${Object.keys(TV_SCHEMES).map(k => b(`sp-scheme-${k}`, TV_SCHEMES[k], scheme === k, th, cur.bright, k)).join('')}</div>
-    <span class="hint">Changes the TV within a minute. Bright makes the type heavier for sun or glare.</span></div>`;
+    <span class="hint">Changes the TV within a minute and stays that way on later days.</span></div>`;
 }
 
 document.addEventListener('input', e => { if (e.target.id === 'sp-guests') sp.guests = e.target.value; if (e.target.id === 'sp-left') sp.leftAt = e.target.value; if (e.target.id === 'sp-time') sp.timeDraft = e.target.value; });
@@ -85,7 +86,7 @@ document.addEventListener('click', e => {
   if (!b || typeof renderSimple !== 'function') return;
   const s = phoneState(), t = now(), date = dayKey(t), v = simpleView(s, date, t), act = b.dataset.sact;
   const actor = (v.tour && v.tour.guideId) || sp.guide || 'admin';
-  if (act === 'look') { sp.moreOpen = true; dispatch({ type: 'look', actor: sp.guide || 'admin', theme: b.dataset.theme, bright: b.dataset.bright === 'true', scheme: b.dataset.scheme || undefined }); toast('TV look saved. The TV changes within a minute.'); return; }
+  if (act === 'look') { sp.moreOpen = true; dispatch({ type: 'look', actor: sp.guide || 'admin', theme: b.dataset.theme, bright: false, scheme: b.dataset.scheme || undefined }); toast('TV look saved. The TV changes within a minute.'); return; }
   if (act === 'pattern') { dispatch({ type: 'pattern', actor: sp.guide || 'admin', date, pattern: b.dataset.v }); return; }
   if (act === 'guide') {
     const id = b.dataset.v; sp.guide = id;
@@ -161,8 +162,14 @@ document.addEventListener('click', e => {
       if (t - when > CONFIG.startBackMin * MIN) { toast(`That is more than ${CONFIG.startBackMin / 60} hours ago. Ask the admin to correct it.`); return; }
     }
     const op = { type: 'start', actor: v.tour.guideId, tourId: v.tour.id, time: when, startFrom: 'start' };
-    const g = sp.guests.trim();
-    if (g !== '') { const n = Number(g); if (!Number.isInteger(n) || n < 0 || n > CONFIG.maxGuests) { toast(`Guests must be a whole number from 0 to ${CONFIG.maxGuests}.`); return; } op.pub = n; }
+    // The guest count is required: the report and the guides' totals depend on it.
+    const g = String(sp.guests).trim(), n = Number(g);
+    if (g === '' || !Number.isInteger(n) || n < 0 || n > CONFIG.maxGuests) {
+      toast(g === '' ? 'Enter the number of guests first (0 if none).' : `Guests must be a whole number from 0 to ${CONFIG.maxGuests}.`);
+      const f = document.getElementById('sp-guests'); if (f) { f.focus(); f.setAttribute('aria-invalid', 'true'); }
+      return;
+    }
+    op.pub = n;
     sp.guests = ''; sp.leftAt = ''; sp.moreOpen = false;
     dispatch(op);
     toast(`Started at ${fmtTime(when)} with ${guideName(v.tour.guideId)}.`);

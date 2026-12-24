@@ -271,13 +271,6 @@ input, select, textarea { border-color: var(--field-line); }
 .tv-foot .tv-ticker { color: var(--band-fg) !important; }
 .tv-foot-dot { background: var(--band-dot) !important; border-radius: 0 !important; }
 /* Bright conditions: for sun or glare on the screen. Heavier digits, no grey text, a bigger timer. */
-.tv[data-bright] .t-xl { font-weight: 700; }
-.tv[data-bright] .t-l { font-weight: 600; }
-.tv[data-bright] .t-s, .tv[data-bright] .tv-main .t-s, .tv[data-bright] .tv-main .tv-eyebrow { color: inherit !important; font-weight: 600; }
-.tv[data-bright] .tv-body { grid-template-columns: 28% 72%; }
-.tv[data-bright][data-s="approach"] .tv-body { grid-template-columns: 0% 100%; }
-.tv[data-bright][data-s="approach"] .tv-media { opacity: 0; visibility: hidden; padding-right: 0; }
-.tv[data-bright] .tv-main::before { display: none !important; }
 .tv-look { display: flex; flex-wrap: wrap; gap: var(--sp-2) var(--sp-3); align-items: center; }
 
 /* ---------- page layouts ---------- */
@@ -371,3 +364,18 @@ body[data-page="phone"]:has(.sp-bar) .toast { bottom: calc(96px + env(safe-area-
 .sp-change { justify-self: start; }
 .sp-full { display: inline-flex; align-items: center; min-height: 44px; font-weight: 600; }
 .sp-last { display: grid; gap: var(--sp-2); }
+
+/* Bold by default (24 Dec 2026): the times and the main lines are heavy on every look, so a separate Bright mode is not needed. */
+.tv .t-xl { font-weight: 700; }
+.tv .t-l { font-weight: 600; }
+.tv .tv-main .t-s, .tv .tv-main .tv-eyebrow { font-weight: 600; }
+.tv .tv-ticker { font-weight: 600; }
+.sp-look .btn[aria-pressed="true"] { outline: 3px solid var(--accent); outline-offset: 1px; }
+input[aria-invalid="true"] { border-color: var(--danger); outline: 2px solid var(--danger); }
+/* Admin: crop window for guide photos */
+.crop-back { position: fixed; inset: 0; z-index: 50; background: rgba(0, 0, 0, .6); display: grid; place-items: center; padding: var(--sp-4); }
+.crop { background: var(--surface); color: var(--fg); border-radius: var(--radius); padding: var(--sp-4); display: grid; gap: var(--sp-3); width: min(360px, 100%); }
+.crop canvas { width: 100%; max-width: 300px; aspect-ratio: 1; justify-self: center; touch-action: none; cursor: grab; border-radius: var(--radius); }
+.crop canvas:active { cursor: grabbing; }
+.crop-zoom { display: grid; gap: var(--sp-1); font-weight: 600; }
+.crop-zoom input { width: 100%; min-height: 44px; }

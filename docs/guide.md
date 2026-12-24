@@ -243,14 +243,14 @@ Each answer follows the six parts from the SOP.
 
 **Why there.** The wording rarely changes and is guest-facing, so it goes through a commit (a record of who changed it and when) rather than a button anyone can press. Guest-facing wording needs Anneke's approval.
 
-### How do I change the TV's look (light, dark or bright)?
-**One-line answer.** On the phone: open "TV screen" at the bottom and tap Light, Dark or Bright. The TV changes within a minute and keeps that look on later days.
+### How do I change the TV's look (light, dark, colour scheme)?
+**One-line answer.** On the phone: More, then under TV screen tap Light or Dark, and under TV colour scheme pick one. The TV changes within a minute and keeps that look on later days. The time is bold on every look, so there is no separate Bright mode (removed 24 December).
 
 **Why the phone, and why tucked away.** Guides are at the TV and see the glare; the section is closed by default so it is not tapped by accident.
 
 **Other ways.** `?theme=dark` and `&bright=1` on one TV's link override the phone for that TV; `tvTheme` in `config.js` is the starting look before anyone chooses one.
 
-**Colour schemes.** Under the same TV screen section, "TV colours" offers Sun disc (the original mustard panel), Forest and mustard, and Earth and spots. Each works with Light and Dark. To try one on your own screen first, add `?scheme=forest&theme=dark` (or `earth`, `sun`, `light`) to the TV link.
+**Colour schemes.** Under the same TV screen section, "TV colour scheme" offers Sun disc (the original mustard panel), Forest and mustard, and Earth and spots. Each works with Light and Dark. To try one on your own screen first, add `?scheme=forest&theme=dark` (or `earth`, `sun`, `light`) to the TV link.
 
 ### If I move a tour to another time, does the pattern move with it?
 **One-line answer.** No, and the guides confirmed that is how tours really run: after a busy spell they fall back into the pattern. While a tour is at a time outside the pattern (until an hour after it left), the TV strip says times may change at short notice, instead of naming the pattern. The moved tour gets the new time and the old time is dropped for that day, but the pattern keeps its own times (on hourly, 10:30 moved to 10:45 means the next one is still 11:30).
@@ -314,6 +314,14 @@ Each answer follows the six parts from the SOP.
 
 ### Where do I set the time?
 **One-line answer.** In the Next tour card at the top. With no time set, it is step 1. With a time set, tap Change time in the card.
+
+### How do I line up a guide's photo?
+**One-line answer.** Admin page, TV media tab, Add photo (or Change photo): a window opens. Drag the photo so the face sits in the circle, zoom with the slider, then Save photo.
+
+**Why a circle.** The TV shows guide photos as circles, so the window shows exactly what guests will see.
+
+### Do guides have to enter the number of guests?
+**One-line answer.** Yes. Start now asks for it first; enter 0 if nobody came. The daily report's guest totals depend on it.
 
 ## 5. Common jobs
 
