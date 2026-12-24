@@ -2,6 +2,11 @@
 
 Newest first. Versions follow SemVer. Each entry records the live Apps Script deployment version.
 
+## Unreleased
+- **TV colour schemes.** Two more looks from "Tour Timer Branding Options" (26 October), alongside the current Sun disc: **Forest and mustard** (forest panel, mustard countdown, bar and spots) and **Earth and spots** (sand, olive and copper). Each works in light and dark. Chosen on the phone: More, TV screen, "TV colours". Kept in the Settings tab (`tvScheme`) so it lasts from day to day; the TV stays on Sun disc until one is chosen. A test link with `?scheme=forest` (or `earth`, `sun`) and `&theme=dark` shows a look on one screen only.
+- The spot colour now follows the scheme (`--spot`): black on Sun disc and Earth light, mustard on Forest, copper on Earth dark.
+- Tests: simple phone 20 (two new: scheme saved and shown on the TV; six looks rendered from test links). Service worker cache: tour-timer-v17.
+
 ## [1.7.0] - 2026-12-22
 Apps Script deployment: version 12 (22 December 2026, 11:24, `v1.7.0 end of day, tour full, time first`), same deployment and web address. Pages: commit e63792d. Service worker cache: tour-timer-v16. Api.gs and Core.gs loaded from e63792d and checked identical; Code.gs unchanged. Includes the learnable simple phone (pages only, merged 20 December).
 - **No more tours is the guides' call.** The TV no longer says "No more tours today" by itself when no time is left or set; it says "Please ask a guide when the next tour leaves". A guide taps More, "No more tours today" (asks to confirm); the phone then shows a "Tours are running again" button, and taking a tour undoes it too. New change type `dayend`.

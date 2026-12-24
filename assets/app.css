@@ -40,6 +40,31 @@
   --slide-bg: var(--ink); --slide-fg: var(--grey); --band: var(--mustard); --band-fg: var(--black); --band-dot: var(--black);
   --logo-tv: url(img/logo-white-text.png);
 }
+/* TV colour schemes from "Tour Timer Branding Options" (26 Oct 2026). Sun disc (B) is the default above.
+   A, Forest and mustard: forest panel, mustard marks the countdown. C, Earth and spots: sand, olive and copper. Each in light and dark. */
+.tv[data-scheme="forest"] {
+  --tv-bg: var(--white); --tv-fg: var(--ink); --tv-muted: var(--slate); --tv-accent: #15280b; --tv-line: var(--grey);
+  --panel: #15280b; --panel-fg: var(--white); --panel-muted: var(--grey); --panel-mark: var(--mustard); --spot: var(--mustard);
+  --slide-bg: var(--tint); --slide-fg: var(--slate); --band: #15280b; --band-fg: var(--white); --band-dot: var(--mustard);
+}
+.tv[data-scheme="forest"][data-tv="dark"] {
+  --tv-bg: var(--ink); --tv-fg: var(--white); --tv-muted: var(--grey); --tv-accent: var(--mustard); --tv-line: #3b3b30;
+  --slide-bg: #15280b; --slide-fg: var(--grey); --band: var(--mustard); --band-fg: var(--black); --band-dot: #15280b;
+}
+.tv[data-scheme="earth"] {
+  --tv-bg: var(--tint); --tv-fg: var(--ink); --tv-muted: var(--slate); --tv-accent: var(--ink); --tv-line: #c5ae86;
+  --panel: #c5ae86; --panel-fg: var(--ink); --panel-muted: #3d3420; --panel-mark: var(--ink); --spot: var(--ink);
+  --slide-bg: #e9dfcc; --slide-fg: var(--slate); --band: #7e785c; --band-fg: var(--white); --band-dot: #cf925b;
+}
+.tv[data-scheme="earth"][data-tv="dark"] {
+  --tv-bg: var(--ink); --tv-fg: var(--white); --tv-muted: var(--grey); --tv-accent: #c5ae86; --tv-line: #4d4a38;
+  --panel: #4d4a38; --panel-fg: var(--white); --panel-muted: #c5ae86; --panel-mark: #cf925b; --spot: #cf925b;
+  --slide-bg: #34332a; --slide-fg: var(--grey); --band: #cf925b; --band-fg: var(--black); --band-dot: var(--ink);
+}
+.tv[data-scheme="forest"] .tv-main .tv-accent, .tv[data-scheme="forest"] .tv-main .t-xl,
+.tv[data-scheme="earth"][data-tv="dark"] .tv-main .tv-accent { color: var(--panel-mark) !important; }
+.tv[data-scheme="forest"] .tv-meter span, .tv[data-scheme="earth"][data-tv="dark"] .tv-meter span { background: var(--panel-mark) !important; }
+.tv[data-scheme="forest"] .tv-arrow { color: var(--panel-mark); }
 * { box-sizing: border-box; }
 body {
   background: var(--bg); color: var(--fg); font-family: var(--font-ui); font-size: var(--fs-m); line-height: 1.45;
@@ -234,7 +259,7 @@ input, select, textarea { border-color: var(--field-line); }
 .tv-main > * { position: relative; }
 /* The spots sit fully inside the panel, so none is cut by its edge */
 .tv-main::before { content: ""; position: absolute; right: 2.4cqw; top: 2.4cqw; width: 9cqw; height: 11.4cqw; display: none;
-  background: var(--black); -webkit-mask: url(img/spots.png) center / contain no-repeat; mask: url(img/spots.png) center / contain no-repeat; }
+  background: var(--spot, var(--black)); -webkit-mask: url(img/spots.png) center / contain no-repeat; mask: url(img/spots.png) center / contain no-repeat; }
 .tv[data-s="approach"] .tv-main::before { display: block; }
 .tv-main .t-s, .tv-main .tv-eyebrow { color: var(--panel-muted) !important; }
 .tv-main .tv-accent, .tv-main .t-xl { color: var(--panel-fg) !important; }

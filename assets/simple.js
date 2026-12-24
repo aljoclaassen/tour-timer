@@ -65,11 +65,15 @@ function lastStartHtml(s, date, t) {
 }
 // TV screen look, tucked away at the bottom so it is not tapped by accident. Saved like any other change, so it works without signal.
 function lookHtml(s) {
-  const st = s.settings || {}, cur = s.look || { theme: st.tvTheme || CONFIG.tvTheme, bright: st.tvTheme ? !!st.tvBright : !!CONFIG.tvBright };
-  const b = (id, label, on, theme, bright) => `<button type="button" class="btn small" id="${id}" data-sact="look" data-theme="${theme}" data-bright="${bright}" aria-pressed="${on}">${label}</button>`;
+  const st = s.settings || {}, cur = s.look || { theme: st.tvTheme || CONFIG.tvTheme, bright: st.tvTheme ? !!st.tvBright : !!CONFIG.tvBright, scheme: st.tvScheme || CONFIG.tvScheme };
+  const scheme = cur.scheme || st.tvScheme || CONFIG.tvScheme || 'sun';
+  const b = (id, label, on, theme, bright, sch) => `<button type="button" class="btn small" id="${id}" data-sact="look" data-theme="${theme}" data-bright="${bright}" data-scheme="${sch}" aria-pressed="${on}">${label}</button>`;
+  const th = cur.theme === 'dark' ? 'dark' : 'light';
   return `<div class="stack sp-look"><span class="sp-lbl">TV screen</span>
-    <div class="row-flex">${b('sp-look-light', 'Light', cur.theme !== 'dark', 'light', cur.bright)}${b('sp-look-dark', 'Dark', cur.theme === 'dark', 'dark', cur.bright)}
-      ${b('sp-look-bright', cur.bright ? 'Bright: on' : 'Bright: off', cur.bright, cur.theme === 'dark' ? 'dark' : 'light', !cur.bright)}</div>
+    <div class="row-flex">${b('sp-look-light', 'Light', th === 'light', 'light', cur.bright, scheme)}${b('sp-look-dark', 'Dark', th === 'dark', 'dark', cur.bright, scheme)}
+      ${b('sp-look-bright', cur.bright ? 'Bright: on' : 'Bright: off', cur.bright, th, !cur.bright, scheme)}</div>
+    <span class="sp-lbl">TV colours</span>
+    <div class="row-flex">${Object.keys(TV_SCHEMES).map(k => b(`sp-scheme-${k}`, TV_SCHEMES[k], scheme === k, th, cur.bright, k)).join('')}</div>
     <span class="hint">Changes the TV within a minute. Bright makes the type heavier for sun or glare.</span></div>`;
 }
 
@@ -81,7 +85,7 @@ document.addEventListener('click', e => {
   if (!b || typeof renderSimple !== 'function') return;
   const s = phoneState(), t = now(), date = dayKey(t), v = simpleView(s, date, t), act = b.dataset.sact;
   const actor = (v.tour && v.tour.guideId) || sp.guide || 'admin';
-  if (act === 'look') { sp.moreOpen = true; dispatch({ type: 'look', actor: sp.guide || 'admin', theme: b.dataset.theme, bright: b.dataset.bright === 'true' }); toast('TV look saved. The TV changes within a minute.'); return; }
+  if (act === 'look') { sp.moreOpen = true; dispatch({ type: 'look', actor: sp.guide || 'admin', theme: b.dataset.theme, bright: b.dataset.bright === 'true', scheme: b.dataset.scheme || undefined }); toast('TV look saved. The TV changes within a minute.'); return; }
   if (act === 'pattern') { dispatch({ type: 'pattern', actor: sp.guide || 'admin', date, pattern: b.dataset.v }); return; }
   if (act === 'guide') {
     const id = b.dataset.v; sp.guide = id;

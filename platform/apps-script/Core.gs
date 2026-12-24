@@ -65,7 +65,7 @@ function freshServer(settings) {
   const st = settings || {};
   return { settings: { tourTimes: [...(st.tourTimes || CONFIG.tourTimes)], joinWindowMin: st.joinWindowMin || CONFIG.joinWindowMin,
     reportEmail: st.reportEmail || CONFIG.reportEmail, autoSendTime: st.autoSendTime || CONFIG.autoSendTime,
-    showMedia: !!st.showMedia, showPhotos: !!st.showPhotos, tvTheme: st.tvTheme || '', tvBright: !!st.tvBright },
+    showMedia: !!st.showMedia, showPhotos: !!st.showPhotos, tvTheme: st.tvTheme || '', tvBright: !!st.tvBright, tvScheme: st.tvScheme || '' },
     tours: [], changes: [], closedDays: {}, orders: {}, patterns: {}, dayEnd: {} };
 }
 
@@ -262,7 +262,7 @@ function applyOp(s, op, syncedAt) {
       log('Set tour pattern', `${PATTERNS[op.pattern]} from ${fmtTime(op.ts)}`);
       return;
     }
-    case 'look': s.look = { theme: op.theme, bright: !!op.bright, ts: op.ts }; log('Changed TV look', `${op.theme === 'dark' ? 'Dark' : 'Light'}${op.bright ? ', bright' : ''}`); return;
+    case 'look': s.look = { theme: op.theme, bright: !!op.bright, scheme: op.scheme || '', ts: op.ts }; log('Changed TV look', `${op.theme === 'dark' ? 'Dark' : 'Light'}${op.bright ? ', bright' : ''}${op.scheme ? `, ${TV_SCHEMES[op.scheme] || op.scheme} colours` : ''}`); return;
     case 'mode': log('Switched phone', `This phone is now the ${CONFIG.points[op.mode].toLowerCase()}`); return;
     case 'settings': log('Changed settings', op.detail); return;
     case 'closeDay':
@@ -273,6 +273,7 @@ function applyOp(s, op, syncedAt) {
 
 // ---------- tour patterns ----------
 // The day's pattern decides which tour times exist. A change applies from the moment it is made, so times already past keep the earlier pattern.
+const TV_SCHEMES = { sun: 'Sun disc', forest: 'Forest and mustard', earth: 'Earth and spots' };
 const PATTERNS = { hourly: 'Hourly, on the half hour', half: 'Every half hour', busy: 'Custom / busy' };
 function patternTimes(pattern) {
   if (pattern === 'busy') return [];

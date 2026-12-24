@@ -85,6 +85,8 @@ function applyTvLook() {
   const theme = params.get('theme') || st.tvTheme || CONFIG.tvTheme;
   const bright = params.has('bright') ? params.get('bright') === '1' : st.tvTheme ? !!st.tvBright : !!CONFIG.tvBright;
   tv.dataset.tv = theme === 'dark' ? 'dark' : 'light';
+  const scheme = params.get('scheme') || st.tvScheme || CONFIG.tvScheme || 'sun';
+  tv.dataset.scheme = scheme in TV_SCHEMES ? scheme : 'sun';
   tv.toggleAttribute('data-bright', bright);
 }
 

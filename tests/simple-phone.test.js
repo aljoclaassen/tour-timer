@@ -14,10 +14,10 @@ let ops, seq, look = null;
 const reset = () => { ops = []; seq = 1; };
 const store = {
   now: () => FIXED + (Date.now() - BOOT),
-  settings: () => ({ tourTimes: ['08:30', '09:30', '10:30', '11:30'], joinWindowMin: 15, autoSendTime: '17:00', reportEmail: '', adminCode: '123456', phoneKey: 'testkey1', salt: 'testsalt', tvTheme: look ? look.t : '', tvBright: look ? look.b : false }),
+  settings: () => ({ tourTimes: ['08:30', '09:30', '10:30', '11:30'], joinWindowMin: 15, autoSendTime: '17:00', reportEmail: '', adminCode: '123456', phoneKey: 'testkey1', salt: 'testsalt', tvTheme: look ? look.t : '', tvBright: look ? look.b : false, tvScheme: look && look.sc ? look.sc : '' }),
   guides: () => [['g1', 'Thandi', '2481'], ['g2', 'Pieter', '3702'], ['g3', 'Sam', '6043']].map(([id, name, code]) => ({ id, name, code, active: true })),
   opsForDays: (from, to) => ops.filter(o => o.day >= from && o.day <= to), opsSince: (day, since) => ops.filter(o => o.day === day && o.seq > since),
-  uidsSince: () => Object.fromEntries(ops.map(o => [o.uid, true])), withLock: fn => fn(), promo: () => [], mediaVersion: () => '1', saveLook: (t, b) => { look = { t, b }; },
+  uidsSince: () => Object.fromEntries(ops.map(o => [o.uid, true])), withLock: fn => fn(), promo: () => [], mediaVersion: () => '1', saveLook: (t, b, sc) => { look = { t, b, sc }; },
   append: list => list.forEach(o => ops.push(Object.assign({}, o, { seq: seq++ }))),
 };
 const state = () => T.buildState(ops, store.settings());
@@ -243,6 +243,23 @@ async function main() {
     await tv.reload(); await tv.waitForFunction(() => /No more tours today/.test(document.getElementById('tv-main').textContent));
     await p.click('#sp-dayend-off'); await wait(() => ops.some(o => o.type === 'dayend' && o.on === false), 'undo reached the server');
     await tv.reload(); await tv.waitForFunction(() => /ask a guide/i.test(document.getElementById('tv-main').textContent) && !/No more tours/.test(document.getElementById('tv-main').textContent));
+    await context.close(); });
+  await test('TV colours on the phone: Forest and mustard is saved and the TV switches to it; the choice keeps light or dark', async () => {
+    look = null;
+    const { context, p } = await open(); await p.waitForSelector('#sp-g-g1');
+    await more(p); await p.click('#sp-look-dark'); await wait(() => look && look.t === 'dark', 'dark saved');
+    await more(p); await p.click('#sp-scheme-forest'); await wait(() => look && look.sc === 'forest' && look.t === 'dark', 'forest saved, still dark');
+    const tv = await context.newPage(); await tv.setViewportSize({ width: 1280, height: 720 }); await tv.clock.install({ time: FIXED }); await tv.goto(`${base}/tv.html`);
+    await tv.waitForFunction(() => document.getElementById('tv').dataset.scheme === 'forest' && document.getElementById('tv').dataset.tv === 'dark');
+    look = null; await context.close(); });
+  await test('a test link with ?scheme=earth&theme=light shows that look on one screen only', async () => {
+    const { context, p } = await open(); await p.waitForSelector('#sp-g-g1'); await p.click('#sp-pat-hourly'); await p.click('#sp-g-g1');
+    const shots = [];
+    for (const sc of ['sun', 'forest', 'earth']) for (const th of ['light', 'dark']) {
+      const tv = await context.newPage(); await tv.setViewportSize({ width: 1280, height: 720 }); await tv.clock.install({ time: FIXED });
+      await tv.goto(`${base}/tv.html?scheme=${sc}&theme=${th}&at=10:20`); await tv.waitForFunction(s => document.getElementById('tv').dataset.scheme === s, sc);
+      await tv.waitForTimeout(600); await tv.screenshot({ path: path.join(__dirname, `tv-scheme-${sc}-${th}.png`) }); shots.push(sc + th); await tv.close(); }
+    assert.strictEqual(shots.length, 6);
     await context.close(); });
   await browser.close(); server.close();
   console.log(`\n${passed} passed`);

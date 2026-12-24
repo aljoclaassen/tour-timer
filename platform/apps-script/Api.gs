@@ -42,7 +42,7 @@ function loadGuides(store) {
 }
 
 function publicSettings(st) {
-  return { tourTimes: st.tourTimes, joinWindowMin: st.joinWindowMin, autoSendTime: st.autoSendTime, showMedia: !!st.showMedia, showPhotos: !!st.showPhotos, tvTheme: st.tvTheme || '', tvBright: !!st.tvBright };
+  return { tourTimes: st.tourTimes, joinWindowMin: st.joinWindowMin, autoSendTime: st.autoSendTime, showMedia: !!st.showMedia, showPhotos: !!st.showPhotos, tvTheme: st.tvTheme || '', tvBright: !!st.tvBright, tvScheme: st.tvScheme || '' };
 }
 
 function todayKey(store) { return dayKey(store.now()); }
@@ -89,7 +89,7 @@ function apiPhone(req, store) {
       if (clean.length) store.append(clean);
       // The TV look chosen on the phone is kept in the Settings tab, so it lasts from day to day.
       const look = clean.filter(c => c.type === 'look').pop();
-      if (look && store.saveLook) store.saveLook(look.theme, !!look.bright);
+      if (look && store.saveLook) store.saveLook(look.theme, !!look.bright, look.scheme);
     });
   }
   const ops = store.opsSince(today, since);
@@ -104,7 +104,7 @@ const FIELD = {
   tourId: v => RE.id.test(v), newId: v => RE.id.test(v), date: v => RE.day.test(v), slot: v => RE.hm.test(v),
   relatedSlot: v => v === null || RE.hm.test(v), pub: v => isCount(v), booked: v => isCount(v), selfGuided: v => isCount(v),
   group: v => isText(v, 80), reason: v => isText(v, 300), kind: v => v in CONFIG.kinds, startFrom: v => v in CONFIG.points,
-  endAt: v => v in CONFIG.points, pattern: v => v in PATTERNS, theme: v => v === 'light' || v === 'dark', on: v => typeof v === 'boolean', bright: v => typeof v === 'boolean', mode: v => v in CONFIG.points, tourType: v => CONFIG.extraTypes.includes(v),
+  endAt: v => v in CONFIG.points, pattern: v => v in PATTERNS, theme: v => v === 'light' || v === 'dark', scheme: v => v in TV_SCHEMES, on: v => typeof v === 'boolean', bright: v => typeof v === 'boolean', mode: v => v in CONFIG.points, tourType: v => CONFIG.extraTypes.includes(v),
   time: v => typeof v === 'number', start: v => typeof v === 'number', end: v => v === null || typeof v === 'number', plannedAt: v => typeof v === 'number',
   pending: v => typeof v === 'boolean', value: v => typeof v === 'boolean', override: v => typeof v === 'boolean',
   to: v => isGuide(v), guideId: v => isGuide(v), order: v => Array.isArray(v) && v.length <= 30 && v.every(isGuide),
@@ -126,7 +126,7 @@ const OP_FIELDS = {
   pattern: ['date', 'pattern'],
   assign: ['tourId', 'to'],
   retime: ['tourId', 'slot'],
-  look: ['theme', 'bright'],
+  look: ['theme', 'bright', 'scheme'],
   unstart: ['tourId'],
   cancel: ['tourId'],
   dayend: ['date', 'on'],

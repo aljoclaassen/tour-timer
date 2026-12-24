@@ -250,6 +250,8 @@ Each answer follows the six parts from the SOP.
 
 **Other ways.** `?theme=dark` and `&bright=1` on one TV's link override the phone for that TV; `tvTheme` in `config.js` is the starting look before anyone chooses one.
 
+**Colour schemes.** Under the same TV screen section, "TV colours" offers Sun disc (the original mustard panel), Forest and mustard, and Earth and spots. Each works with Light and Dark. To try one on your own screen first, add `?scheme=forest&theme=dark` (or `earth`, `sun`, `light`) to the TV link.
+
 ### If I move a tour to another time, does the pattern move with it?
 **One-line answer.** No, and the guides confirmed that is how tours really run: after a busy spell they fall back into the pattern. While a tour is at a time outside the pattern (until an hour after it left), the TV strip says times may change at short notice, instead of naming the pattern. The moved tour gets the new time and the old time is dropped for that day, but the pattern keeps its own times (on hourly, 10:30 moved to 10:45 means the next one is still 11:30).
 
