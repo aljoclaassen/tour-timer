@@ -142,7 +142,7 @@ function renderTV() {
   if (!tv.dataset.built) buildTV();
   const s = server, t = now(), st = tvStatus(s, t), layout = tvLayout(st, t);
   const guides = sl => slotGuides(s, st.date, sl);
-  const nextLine = st.next && !st.dayEnded ? `Next tour <span class="tv-accent num">${st.next}</span>${guides(st.next) ? ` with ${guides(st.next)}` : ''} · in <span class="num">${fmtCountdown(at(st.date, st.next) - t)}</span>`
+  const nextLine = st.next && !st.dayEnded ? `Next tour <span class="tv-accent num">${st.next}</span>${guides(st.next) ? ` with ${guides(st.next)}` : ''}, <span class="tv-keep">in <span class="num">${fmtCountdown(at(st.date, st.next) - t)}</span></span>`
     : st.dayEnded ? 'That was the last tour today' : 'Please ask a guide when the next tour leaves';
   let main;
   if (layout === 'departed') {
@@ -153,7 +153,7 @@ function renderTV() {
         <div><p class="t-s">Time left to join</p><p class="t-xl tv-accent">${fmtCountdown(left)}</p></div>
       </div>
       <div class="tv-meter" aria-hidden="true"><span style="width:${pct}%"></span></div>
-      <p class="t-s">${nextLine}</p>`;
+      <p class="t-s tv-nextline">${nextLine}</p>`;
   } else if (layout === 'full') {
     const x = st.full;
     main = `<p class="t-s tv-eyebrow">Tour full</p>
@@ -187,6 +187,7 @@ function renderTV() {
   tv.toggleAttribute('data-nomedia', !tvShows('showMedia'));
   document.getElementById('tv-clock').textContent = fmtTime(t);
   document.getElementById('tv-main').innerHTML = main + extra;
+  tv.toggleAttribute('data-extra', !!extra);
   tv.toggleAttribute('data-guide', main.includes('class="tv-guide"'));
   document.getElementById('tv-media').setAttribute('aria-hidden', layout === 'call' || layout === 'departed' || layout === 'full');
   renderTVMedia(); renderTicker(st);

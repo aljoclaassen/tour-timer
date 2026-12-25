@@ -1,6 +1,6 @@
 # Tour Timer setup
 
-About 45 minutes the first time. Test phase: personal Google and GitHub accounts and sample data only. Nothing real goes in until the Head of BOA Foundation and the CEO approve Google Workspace and GitHub, and the Information Officer confirms the POPIA position on guide names.
+About 45 minutes the first time. The app has been live since 25 December 2026 on personal Google and GitHub accounts; the owner confirmed on 19 December 2026 that all approvals and sign-offs were met. For a new copy, use sample data until its own approvals are in place.
 
 ## Part A: the Google Sheet and script
 1. In your Google account, create a new Google Sheet named `Tour Timer (test)`.
@@ -68,11 +68,11 @@ Write down anything slow, unclear or wrong, with the time it happened.
 ## Part E: changing the code later
 See `docs/runbook.md`, "Updating the code". The repo changes first; the Apps Script editor second.
 
-## Part F: moving from test to live, after approval
+## Part F: moving to the organisation's accounts (later)
 1. Make a copy of the test Sheet in the organisation's Google account (File › Make a copy copies the script too).
 2. In the copy: delete all rows below the header in Ops, Tours and Change log; put the real guides and codes in Guides; set a new adminCode; set reportEmail to an organisational address; clear phoneKey, then run 1. Set up this Sheet to make a new one.
 3. Run 2. Turn on the daily report, then make a new web app deployment (Part A, step 10). Put the new URL in `assets/config.js`.
-4. Set `environmentLabel` to `''` in `assets/config.js`.
+4. Check `environmentLabel` is `''` in `assets/config.js` (it has been since release 2.0.0).
 5. Transfer the GitHub repository to the organisation's account (Settings › Transfer), or create it there. Update pagesUrl in the Settings tab.
 6. Release as its own version in the CHANGELOG.
 
@@ -84,4 +84,4 @@ See `docs/runbook.md`, "Updating the code". The repo changes first; the Apps Scr
 | Codes | For attribution, not security. Someone with a phone link and technical skill could work out a 4-digit guide code. Keep the admin code to admin staff |
 | Sample codes | The sample guide codes are written in `Code.gs`, which is public in this repo. Replace them in the Guides tab before go-live |
 | Retention | The Ops tab grows by a few hundred rows a week. Agree an archive routine with the Information Officer, in line with the five-year retention rule |
-| Open | The Information Officer to confirm the POPIA position on storing guide names before real names go in |
+| Approvals | The owner confirmed on 19 December 2026 that all approvals and sign-offs for going live were met |

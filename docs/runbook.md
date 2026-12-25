@@ -1,6 +1,6 @@
 # Runbook: Tour Timer
 
-Owner: Aljo Claassen. Test phase: personal Google account (Sheet "Tour Timer (test)") and personal GitHub.
+Owner: Aljo Claassen. Live since 25 December 2026 on a personal Google account (the Sheet is still named "Tour Timer (test)") and personal GitHub.
 
 ## Daily
 - Nothing to do. The trigger checks every 15 minutes and sends the report once, at or after the report time in the Settings tab.

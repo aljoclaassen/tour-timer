@@ -2,6 +2,12 @@
 
 Newest first. Versions follow SemVer. Each entry records the live Apps Script deployment version.
 
+## [2.0.0] - 2026-12-25
+**Live version.** Pages only. Apps Script stays on version 14. Service worker cache: tour-timer-v25.
+- "Test: sample data only" is gone from the phone and admin pages. Status in the documents now reads live, still on personal accounts.
+- The TV heading reads "Guided Tours".
+- Just after a tour leaves, the "Next tour ... with ..." line is twice its old size. Its countdown stays in one piece if a long name pushes it to a second line. When an extra tour is announced as well, the join countdown shrinks so every line fits. Test added on both themes.
+
 ## [1.11.0] - 2026-12-25
 Apps Script deployment: version 14 (25 December 2026, 13:50, `v1.11.0 two TV themes`), same deployment and web address. Pages: commit 09a7142. Code.gs and Core.gs loaded from 09a7142 and checked identical; Api.gs unchanged.
 - **Two TV themes only.** Sun disc (always light) and Forest and mustard (always dark), under the same names. Light, Dark and Earth and spots are gone from the phone, which now has one choice: More, TV theme. A saved or linked look that no longer exists falls back to Sun disc. The two themes themselves look the same as before.

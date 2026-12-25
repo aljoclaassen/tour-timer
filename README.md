@@ -2,7 +2,7 @@
 
 Shows guided tour times and countdowns on a TV in the waiting area, lets guides log tours from two phones (start point and end point), and emails a daily report.
 
-**Status:** test phase. Personal Google and GitHub accounts, sample guides, sample data. Go-live waits on approvals (see "Going live" below).
+**Status:** live since 25 December 2026 (release 2.0.0), with the real guides. Still on personal Google and GitHub accounts (see "Moving to the organisation's accounts" below).
 **Owner:** Aljo Claassen, Digital Systems Lead, Cango Wildlife Ranch
 **Process:** built and maintained under App Build SOP v0.2
 
@@ -24,7 +24,7 @@ The TV asks for updates every 20 seconds. Each phone syncs every 15 seconds and 
 | What | Where |
 | --- | --- |
 | Pages | https://aljoclaassen.github.io/tour-timer |
-| Apps Script web app | Project "Tour Timer"; active deployment version 2, "v1.0.0 test baseline" (3 November 2026). The address is in `assets/config.js` |
+| Apps Script web app | Project "Tour Timer"; active deployment version 14, "v1.11.0 two TV themes" (25 December 2026). The address is in `assets/config.js` |
 | Daily report | Apps Script trigger every 15 minutes; sends once a day at the report time set in the Settings tab |
 | Reports in Drive | Tour Timer reports / year / month |
 
@@ -40,6 +40,6 @@ Follow `docs/runbook.md`. In short: change the file in this repo first, then cop
 - `docs/runbook.md`: operating, updating, rolling back, troubleshooting
 - `CHANGELOG.md`: what changed and which version is live
 
-## Going live
+## Moving to the organisation's accounts
 
-Waits on: the Head of BOA Foundation and the CEO approving Google Workspace and GitHub; organisational accounts; the POPIA position on storing guide names confirmed before real names go in. Steps are in `SETUP.md`, Part F.
+The owner confirmed on 19 December 2026 that all approvals and sign-offs for going live were met, and chose to stay on personal accounts for now. Moving to the organisation's accounts is a separate, later step: `SETUP.md`, Part F.

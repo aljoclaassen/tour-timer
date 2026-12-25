@@ -4,7 +4,7 @@ Follow App Build SOP v0.2. These are the project-specific rules.
 
 ## The project
 - Stack B (Google Workspace): plain HTML, CSS and JavaScript on GitHub Pages; Apps Script web app; Google Sheet for data. See `docs/decisions/0001-google-workspace-stack.md`.
-- Test phase: sample guides and sample data only. Never put real names, phone numbers or emails anywhere.
+- Live since 25 December 2026: real guides use it daily. Real names live only in the Google Sheet; never put real names, phone numbers or emails anywhere in this repo. Tests use sample guides only.
 
 ## Hard rules
 1. The repo is the source of truth. Apps Script code lives in `platform/apps-script/`. Give changes as repo files, never as code to paste from chat.

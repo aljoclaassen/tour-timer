@@ -2,7 +2,7 @@
 
 What Tour Timer is, how it is built, and why, in plain language. For the general ideas (server, database, deployment, cache and so on) this guide links to the Concepts handbook in the `build-standards` repo instead of repeating them. Version 1, 14 November 2026, matching release v1.0.1.
 
-**Status:** test phase. Personal Google and GitHub accounts, four sample guides, sample data. In daily test use since 30 October 2026. Going live waits on approvals (see section 6).
+**Status:** live since 25 December 2026 (release 2.0.0), with the real guides. Personal Google and GitHub accounts for now.
 
 ## 1. What it does, and for whom
 
@@ -157,13 +157,19 @@ Each answer follows the six parts from the SOP.
 
 **What to do if a phone is lost or the link leaks:** see the runbook. Make the new link after the day's last tour, when both phones show "Online" with nothing waiting, because changes made with the old link are held until the phone opens the new one.
 
-### Why sample data and personal accounts for now?
+### What changed when the app went live?
 
-**Answer:** real guide names and organisational accounts need approval and a POPIA check first.
+**Question:** what is different between the test version and the live one?
 
-**Picture:** a dress rehearsal with stand-ins.
+**Answer:** only the label. "Test: sample data only" is gone from the phone and admin pages, because real guides now use them. The Sheet, the web addresses and the TV stay the same.
 
-**What would change it:** the go-live gate in section 6.
+**Picture:** taking the "dress rehearsal" sign off the theatre door; the stage is the same.
+
+**Term:** the *environment label* is a line of text at the top of the phone and admin pages that says which copy you are using. It is `environmentLabel` in `config.js`; empty means live.
+
+**Why this and not the alternative:** a second, fresh copy would have meant new links on the TV and phone in the busiest week. The app stays on personal accounts for now.
+
+**What would change the answer:** moving to the organisation's accounts (`SETUP.md`, Part F), which does make a new copy.
 
 ### Why does a "tour pattern" decide the day's tour times, and why 19:00?
 **Question:** why can the phone choose hourly, every half hour or custom, and why can no tour be set later than 19:00?
@@ -363,15 +369,17 @@ Each answer follows the six parts from the SOP.
 
 | Area | State |
 | --- | --- |
-| Release | v1.0.1, 13 November 2026. Apps Script deployment version 3. Cache `tour-timer-v3` |
-| Brand | Cango Wildlife "Sun disc" direction on all screens. Recolouring the spots needs the marketing lead's confirmation |
-| TV and sun | No TV installed yet. The spot gets direct sun; shading is the real fix. A Bright conditions schedule (v10) is planned once sun photos are reviewed |
+| Release | 2.0.0, live since 25 December 2026. Apps Script deployment version 14. Cache `tour-timer-v25` |
+| Brand | Two TV themes: Sun disc (light) and Forest and mustard (dark) |
+| TV and sun | The TV is in use. The theme is switched on the phone to suit the glare |
 | Audio | Parked until a live TV test |
-| Media panel | Placeholder slides until content is approved by the marketing lead |
+| Media panel | Built; switched on in the admin page's Settings tab once real pictures are added |
 | Printing | Open: the printer is USB-only; depends on the office PC |
 | Visitor reminders | Idea parked: visitors scan a QR code on arrival and get a notification before their tour. Picked up once the timer and logging run smoothly; see the brief's "Parked for later" |
 
-**Go-live gate:** the Head of BOA Foundation and the CEO approve Google Workspace and GitHub; organisational accounts; the Information Officer confirms the POPIA position on guide names; an Ops archive routine is agreed; the sample codes are replaced. Steps: SETUP.md, Part F.
+**Approvals:** the owner confirmed on 19 December 2026 that all approvals and sign-offs for going live were met.
+
+**Still to do:** agree a routine for archiving old rows in the Ops tab, and move to the organisation's accounts when that is wanted (SETUP.md, Part F).
 
 ## 7. Where to find more
 

@@ -21,7 +21,7 @@
 <script src="assets/core.js"></script>
 <script src="assets/config.js"></script>
 <script>
-  // Shows "Test: sample data only" while testing; config.js sets it.
+  // Shows the environment label if config.js sets one; empty since release 2.0.0 (live).
   if (CONFIG.environmentLabel) { const t = document.getElementById('env-tag'); t.textContent = CONFIG.environmentLabel; t.hidden = false; }
 </script>
 <script src="assets/app.js"></script>

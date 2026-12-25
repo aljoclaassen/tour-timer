@@ -3,10 +3,10 @@
 Object.assign(CONFIG, {
   // The web app address from Apps Script: Deploy > Manage deployments > Web app URL (ends in /exec).
   apiUrl: 'https://script.google.com/macros/s/AKfycbxSMnehoUfYOgAqAj5-tpUWPWLtETeZlv1D2UIWLdHYhc65cMlr2e7BpkJTIgbWan_w/exec',
-  environmentLabel: 'Test: sample data only',   // shown on the phones and admin page; set to '' when live
+  environmentLabel: '',       // live since 25 December 2026; put text here (such as 'Test') to show a label on the phones and admin page
 
   // TV
-  tvHeading: 'Guided tours',
+  tvHeading: 'Guided Tours',
   approachMin: 15,            // the TV enlarges the timer and shrinks the media this long before a tour
   slideSec: 8,                // each media slide shows this long
   tvScheme: 'sun',            // TV theme until one is chosen on the phone: 'sun' (Sun disc) or 'forest' (Forest and mustard)

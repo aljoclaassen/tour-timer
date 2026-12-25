@@ -37,4 +37,4 @@ Pages on GitHub Pages (TV, phone, admin), an Apps Script web app, and a Google S
 Stores guide first names and codes, each change with the guide who made it, guest counts, and booked group names or booking references. Before go-live: the Head of BOA Foundation and the CEO approve Google Workspace and GitHub; the Information Officer confirms the POPIA position on storing guide names; an archive routine is agreed with the Information Officer in line with the five-year retention rule.
 
 ## Decision
-Test phase: go. Go-live: after the full test with each guide's own code, and the approvals above.
+Live since 25 December 2026 (release 2.0.0). The owner confirmed on 19 December 2026 that all approvals and sign-offs were met. The planned full test with each guide on their own code no longer applies: this build uses no guide codes. It stays on personal accounts for now.
