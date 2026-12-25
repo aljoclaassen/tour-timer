@@ -142,7 +142,7 @@ async function main() {
     const tvc = await browser.newContext({ viewport: { width: 1280, height: 720 }, timezoneId: 'Africa/Johannesburg', serviceWorkers: 'block' });
     const tv = await tvc.newPage(); await tv.clock.install({ time: FIXED });
     await tv.goto(`${base}/tv.html`);
-    await tv.waitForFunction(() => /10:00/.test(document.getElementById('tv-main').textContent) && /Thandi/.test(document.getElementById('tv-main').textContent));
+    await tv.waitForFunction(() => /10:00/.test((document.getElementById('tv-main') || { textContent: '' }).textContent) && /Thandi/.test((document.getElementById('tv-main') || { textContent: '' }).textContent));
     await tv.screenshot({ path: path.join(__dirname, 'tv-half-hourly.png') });
     await tvc.close(); await context.close(); });
 
@@ -152,19 +152,11 @@ async function main() {
     assert.strictEqual(await p.locator('.sp-pats').count(), 0);
     await context.close(); });
 
-  await test('TV screen on the phone: Dark is saved, kept in Settings, and the TV turns dark', async () => {
-    look = null;
-    const { context, p } = await open(); await p.waitForSelector('#sp-g-g1');
-    await more(p); await p.click('#sp-look-dark');
-    await wait(() => look && look.t === 'dark', 'look saved on the server');
-    const tv = await context.newPage(); await tv.clock.install({ time: FIXED }); await tv.goto(`${base}/tv.html`);
-    await tv.waitForFunction(() => document.getElementById('tv').dataset.tv === 'dark');
-    look = null; await context.close(); });
   await test('Custom / busy: the TV banner tells guests to ask a guide and watch the timer', async () => {
     const { context, p } = await open(); await p.waitForSelector('#sp-g-g1'); await p.click('#sp-pat-busy');
     await wait(() => ops.some(o => o.type === 'pattern' && o.pattern === 'busy'), 'busy saved');
     const tv = await context.newPage(); await tv.setViewportSize({ width: 1280, height: 720 }); await tv.clock.install({ time: FIXED }); await tv.goto(`${base}/tv.html`);
-    await tv.waitForFunction(() => document.getElementById('tv-ticker') && /moving quickly/.test(document.getElementById('tv-ticker').textContent));
+    await tv.waitForFunction(() => document.getElementById('tv-ticker') && /moving quickly/.test((document.getElementById('tv-ticker') || { textContent: '' }).textContent));
     assert.ok(!/No more tours/.test(await tv.textContent('#tv-main')), 'TV says no more tours in busy mode');
     await tv.screenshot({ path: path.join(__dirname, 'tv-busy-banner.png') });
     await p.screenshot({ path: path.join(__dirname, 'simple-phone-375.png'), fullPage: true });
@@ -174,10 +166,10 @@ async function main() {
     await p.click('#sp-pat-hourly'); await timeBox(p); await p.fill('#sp-time', '10:45'); await p.click('#sp-settime'); await p.click('#sp-g-g1');
     await wait(() => ops.some(o => o.type === 'claim' && o.slot === '10:45'), 'claim at 10:45');
     const tv = await context.newPage(); await tv.setViewportSize({ width: 1280, height: 720 }); await tv.clock.install({ time: FIXED }); await tv.goto(`${base}/tv.html`);
-    await tv.waitForFunction(() => document.getElementById('tv-ticker') && /short notice/.test(document.getElementById('tv-ticker').textContent));
+    await tv.waitForFunction(() => document.getElementById('tv-ticker') && /short notice/.test((document.getElementById('tv-ticker') || { textContent: '' }).textContent));
     const tv2 = await context.newPage(); await tv2.setViewportSize({ width: 1280, height: 720 }); await tv2.clock.install({ time: FIXED });
     await tv2.goto(`${base}/tv.html?at=11:50`);
-    await tv2.waitForFunction(() => document.getElementById('tv-ticker') && /every hour, on the half hour/.test(document.getElementById('tv-ticker').textContent));
+    await tv2.waitForFunction(() => document.getElementById('tv-ticker') && /every hour, on the half hour/.test((document.getElementById('tv-ticker') || { textContent: '' }).textContent));
     await context.close(); });
   await test('started by accident: Undo start brings the 10:30 tour back, the time can be set again, and Cancel frees it', async () => {
     const { context, p } = await open(); await p.waitForSelector('#sp-g-g1');
@@ -209,7 +201,7 @@ async function main() {
     assert.ok((await p.textContent('.sp-last')).includes('09:40'));
     await wait(() => ops.some(o => o.type === 'start' && new Date(o.time).toTimeString().slice(0, 5) === '09:40'), 'start at 09:40 reached the server');
     const tv = await context.newPage(); await tv.setViewportSize({ width: 1280, height: 720 }); await tv.clock.install({ time: FIXED }); await tv.goto(`${base}/tv.html`);
-    await tv.waitForFunction(() => /left at\s*09:40[\s\S]*still join/i.test(document.getElementById('tv-main').textContent));
+    await tv.waitForFunction(() => /left at\s*09:40[\s\S]*still join/i.test((document.getElementById('tv-main') || { textContent: '' }).textContent));
     await p.screenshot({ path: path.join(__dirname, 'simple-phone-startat.png'), fullPage: true });
     await context.close(); });
   await test('custom / busy with no time: step 1 asks for the time at the top, in the Next tour card, above the names', async () => {
@@ -228,39 +220,42 @@ async function main() {
     await p.waitForSelector('#sp-full'); await p.click('#sp-full'); await p.waitForSelector('.sp-full');
     await wait(() => ops.some(o => o.type === 'full'), 'full reached the server');
     const tv = await context.newPage(); await tv.setViewportSize({ width: 1280, height: 720 }); await tv.clock.install({ time: FIXED }); await tv.goto(`${base}/tv.html`);
-    await tv.waitForFunction(() => document.getElementById('tv').dataset.s === 'full' && /is full/.test(document.getElementById('tv-main').textContent));
+    await tv.waitForFunction(() => document.getElementById('tv').dataset.s === 'full' && /is full/.test((document.getElementById('tv-main') || { textContent: '' }).textContent));
     assert.ok(!/still join/i.test(await tv.textContent('#tv-main')));
     await tv.screenshot({ path: path.join(__dirname, 'tv-tour-full.png') });
     await context.close(); });
   await test('end of the day: the TV asks guests to ask a guide until a guide taps No more tours today; Tours are running again undoes it', async () => {
     const { context, p } = await open(); await p.waitForSelector('#sp-g-g1'); await p.click('#sp-pat-busy');
     const tv = await context.newPage(); await tv.setViewportSize({ width: 1280, height: 720 }); await tv.clock.install({ time: FIXED }); await tv.goto(`${base}/tv.html`);
-    await tv.waitForFunction(() => /ask a guide when the next tour/i.test(document.getElementById('tv-main').textContent));
+    await tv.waitForFunction(() => /ask a guide when the next tour/i.test((document.getElementById('tv-main') || { textContent: '' }).textContent));
     assert.ok(!/No more tours/.test(await tv.textContent('#tv-main')));
     p.on('dialog', d => d.accept());
     await more(p); await p.click('#sp-dayend'); await p.waitForSelector('#sp-dayend-off');
     await wait(() => ops.some(o => o.type === 'dayend' && o.on === true), 'dayend reached the server');
-    await tv.reload(); await tv.waitForFunction(() => /No more tours today/.test(document.getElementById('tv-main').textContent));
+    await tv.reload(); await tv.waitForFunction(() => /No more tours today/.test((document.getElementById('tv-main') || { textContent: '' }).textContent));
     await p.click('#sp-dayend-off'); await wait(() => ops.some(o => o.type === 'dayend' && o.on === false), 'undo reached the server');
-    await tv.reload(); await tv.waitForFunction(() => /ask a guide/i.test(document.getElementById('tv-main').textContent) && !/No more tours/.test(document.getElementById('tv-main').textContent));
+    await tv.reload(); await tv.waitForFunction(() => /ask a guide/i.test((document.getElementById('tv-main') || { textContent: '' }).textContent) && !/No more tours/.test((document.getElementById('tv-main') || { textContent: '' }).textContent));
     await context.close(); });
-  await test('TV colours on the phone: Forest and mustard is saved and the TV switches to it; the choice keeps light or dark', async () => {
+  await test('TV theme on the phone: only Sun disc and Forest and mustard; each is saved and the TV follows, Forest always dark, Sun disc always light', async () => {
     look = null;
-    const { context, p } = await open(); await p.waitForSelector('#sp-g-g1');
-    await more(p); await p.click('#sp-look-dark'); await wait(() => look && look.t === 'dark', 'dark saved');
-    await more(p); await p.click('#sp-scheme-forest'); await wait(() => look && look.sc === 'forest' && look.t === 'dark', 'forest saved, still dark');
-    const tv = await context.newPage(); await tv.setViewportSize({ width: 1280, height: 720 }); await tv.clock.install({ time: FIXED }); await tv.goto(`${base}/tv.html`);
-    await tv.waitForFunction(() => document.getElementById('tv').dataset.scheme === 'forest' && document.getElementById('tv').dataset.tv === 'dark');
+    const { context, p } = await open(); await p.waitForSelector('#sp-g-g1'); await more(p);
+    assert.deepStrictEqual(await p.locator('.sp-look button').allTextContents(), ['Sun disc', 'Forest and mustard']);
+    assert.ok(!/\bLight\b|\bDark\b|Bright/.test(await p.textContent('.sp-look')));
+    const tv = await context.newPage(); await tv.setViewportSize({ width: 1280, height: 720 }); await tv.clock.install({ time: FIXED });
+    for (const [sc, th] of [['forest', 'dark'], ['sun', 'light']]) {
+      await more(p); await p.click(`#sp-scheme-${sc}`); await wait(() => look && look.sc === sc, sc + ' saved');
+      await p.waitForFunction(k => document.getElementById('sp-scheme-' + k).getAttribute('aria-pressed') === 'true', sc);
+      await tv.goto(`${base}/tv.html`); await tv.waitForFunction(([a, b]) => { const d = document.getElementById('tv').dataset; return d.scheme === a && d.tv === b; }, [sc, th]); }
     look = null; await context.close(); });
-  await test('a test link with ?scheme=earth&theme=light shows that look on one screen only', async () => {
+  await test('a removed theme or mode, saved or in an old link, falls back to one of the two', async () => {
+    look = { t: 'dark', b: true, sc: 'earth' };
     const { context, p } = await open(); await p.waitForSelector('#sp-g-g1'); await p.click('#sp-pat-hourly'); await p.click('#sp-g-g1');
-    const shots = [];
-    for (const sc of ['sun', 'forest', 'earth']) for (const th of ['light', 'dark']) {
-      const tv = await context.newPage(); await tv.setViewportSize({ width: 1280, height: 720 }); await tv.clock.install({ time: FIXED });
-      await tv.goto(`${base}/tv.html?scheme=${sc}&theme=${th}&at=10:20`); await tv.waitForFunction(s => document.getElementById('tv').dataset.scheme === s, sc);
-      await tv.waitForTimeout(600); await tv.screenshot({ path: path.join(__dirname, `tv-scheme-${sc}-${th}.png`) }); shots.push(sc + th); await tv.close(); }
-    assert.strictEqual(shots.length, 6);
-    await context.close(); });
+    const tv = await context.newPage(); await tv.setViewportSize({ width: 1280, height: 720 }); await tv.clock.install({ time: FIXED });
+    for (const [q, sc, th, shot] of [['x=1', 'sun', 'light'], ['scheme=earth&theme=dark', 'sun', 'light'], ['theme=dark', 'sun', 'light'], ['scheme=forest&theme=light', 'forest', 'dark'], ['scheme=sun&at=10:20', 'sun', 'light', 1], ['scheme=forest&at=10:20', 'forest', 'dark', 1]]) {
+      await tv.goto(`${base}/tv.html?${q}`); await tv.waitForSelector('#tv-main p'); await tv.waitForTimeout(600);
+      assert.deepStrictEqual(await tv.evaluate(() => { const d = document.getElementById('tv').dataset; return [d.scheme, d.tv]; }), [sc, th], q);
+      if (shot) await tv.screenshot({ path: path.join(__dirname, `tv-scheme-${sc}-${th}.png`) }); }
+    look = null; await context.close(); });
   await test('guests are required: Start now with the box empty is refused and nothing is sent; 0 is accepted', async () => {
     const { context, p } = await open(); await p.waitForSelector('#sp-g-g1'); await p.click('#sp-pat-hourly'); await p.click('#sp-g-g1');
     await p.waitForSelector('#sp-start:not([disabled])'); const before = ops.filter(o => o.type === 'start').length;
@@ -275,7 +270,7 @@ async function main() {
     const { context, p } = await open(); await p.waitForSelector('#sp-g-g1'); await more(p);
     assert.strictEqual(await p.locator('#sp-look-bright').count(), 0);
     const tv = await context.newPage(); await tv.setViewportSize({ width: 1280, height: 720 }); await tv.clock.install({ time: FIXED });
-    for (const q of ['scheme=sun', 'scheme=forest&theme=dark', 'scheme=earth']) { await tv.goto(`${base}/tv.html?${q}`); await tv.waitForSelector('#tv-main .t-xl');
+    for (const q of ['scheme=sun', 'scheme=forest']) { await tv.goto(`${base}/tv.html?${q}`); await tv.waitForSelector('#tv-main .t-xl');
       assert.strictEqual(await tv.evaluate(() => getComputedStyle(document.querySelector('#tv-main .t-xl')).fontWeight), '700', q); }
     await context.close(); });
   await browser.close(); server.close();

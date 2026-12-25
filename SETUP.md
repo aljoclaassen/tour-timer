@@ -33,7 +33,7 @@ A free GitHub account serves Pages only from a public repo. The pages hold no co
 | End point phone | End point phone link | Same as the start point phone |
 | Admin | Admin link | Any computer. Sign in with the admin code from the Settings tab |
 
-TV options go on the TV link: `?theme=dark`, `?bright=1`, or both: `tv.html?theme=dark&bright=1`. Phone links contain the phone key: don't share them outside the team.
+The TV theme is chosen on the phone (More, TV theme). To fix one theme on one TV, add it to that TV's link: `tv.html?scheme=sun` or `tv.html?scheme=forest`. Phone links contain the phone key: don't share them outside the team.
 
 ## Part D: what to test
 With two phones and the TV, using the sample guide codes in the Guides tab:

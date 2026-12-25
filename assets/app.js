@@ -44,7 +44,6 @@ const TV_PHOTO_ICON = `<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" s
 const rotation = (len, sec) => len ? Math.floor(Date.now() / (sec * 1000)) % len : 0;
 const tvLast = { slide: -1, tick: -1, ticker: '' };
 // The TV look comes from config.js, and a TV link can override it: tv.html?theme=dark&bright=1
-const tvLook = { theme: (params.get('theme') || CONFIG.tvTheme) === 'dark' ? 'dark' : 'light', bright: params.has('bright') ? params.get('bright') === '1' : !!CONFIG.tvBright };
 let tvPromo = [];
 let tvSlides = [], tvPhotos = {}, tvMediaV = '';   // slide pictures and guide photos; fetched only when the server says they changed
 
@@ -79,14 +78,10 @@ function tvTimesVary(s, date, st, t) {
 }
 function applyTvLook() {
   const tv = document.getElementById('tv');
-  // Order: the TV link (?theme=, ?bright=), then the look chosen on the phone, then config.js.
-  const st = server.settings || {};
-  const theme = params.get('theme') || st.tvTheme || CONFIG.tvTheme;
-  const bright = params.has('bright') ? params.get('bright') === '1' : st.tvTheme ? !!st.tvBright : !!CONFIG.tvBright;
-  tv.dataset.tv = theme === 'dark' ? 'dark' : 'light';
-  const scheme = params.get('scheme') || st.tvScheme || CONFIG.tvScheme || 'sun';
-  tv.dataset.scheme = scheme in TV_SCHEMES ? scheme : 'sun';
-  tv.removeAttribute('data-bright');   // Bright was removed on 24 Dec 2026: the type is bold on every look
+  // Order: the TV link (?scheme=sun or forest), then the theme chosen on the phone, then config.js.
+  const pick = [params.get('scheme'), (server.settings || {}).tvScheme, CONFIG.tvScheme].find(x => x in TV_SCHEMES) || 'sun';
+  tv.dataset.scheme = pick;
+  tv.dataset.tv = pick === 'forest' ? 'dark' : 'light';   // the theme decides light or dark; there is no separate choice
 }
 
 // The frame is built once so the media and ticker keep running while the timer text updates every second.

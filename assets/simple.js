@@ -37,7 +37,7 @@ function renderSimple(el) {
       <input id="sp-guests" type="number" inputmode="numeric" min="0" max="${CONFIG.maxGuests}" required aria-required="true" value="${esc(sp.guests)}">
       <span class="hint">Needed before you start. 0 if nobody came.</span></div>
     ${lastStartHtml(s, date, t)}
-    <details class="sp-more"${sp.moreOpen ? ' open' : ''}><summary>More: already left, cancel, tour times, end of day, TV look and colours</summary>
+    <details class="sp-more"${sp.moreOpen ? ' open' : ''}><summary>More: already left, cancel, tour times, end of day, TV theme</summary>
       <div class="stack">
         ${v.tour ? `<div class="field"><span class="sp-lbl">Already left without tapping Start?</span>
           <div class="row-flex"><input id="sp-left" type="time" max="${fmtTime(t)}" value="${esc(sp.leftAt)}" aria-label="Time the tour left">
@@ -66,16 +66,10 @@ function lastStartHtml(s, date, t) {
 }
 // TV screen look, tucked away at the bottom so it is not tapped by accident. Saved like any other change, so it works without signal.
 function lookHtml(s) {
-  const st = s.settings || {}, cur = s.look || { theme: st.tvTheme || CONFIG.tvTheme, bright: st.tvTheme ? !!st.tvBright : !!CONFIG.tvBright, scheme: st.tvScheme || CONFIG.tvScheme };
-  const scheme = cur.scheme || st.tvScheme || CONFIG.tvScheme || 'sun';
-  const b = (id, label, on, theme, bright, sch) => `<button type="button" class="btn small" id="${id}" data-sact="look" data-theme="${theme}" data-bright="${bright}" data-scheme="${sch}" aria-pressed="${on}">${label}</button>`;
-  const th = cur.theme === 'dark' ? 'dark' : 'light';
-  return `<div class="stack sp-look"><span class="sp-lbl">TV screen: light or dark</span>
-    <div class="row-flex">${b('sp-look-light', 'Light', th === 'light', 'light', cur.bright, scheme)}${b('sp-look-dark', 'Dark', th === 'dark', 'dark', cur.bright, scheme)}
-</div>
-    <span class="sp-lbl">TV colour scheme</span>
-    <div class="row-flex">${Object.keys(TV_SCHEMES).map(k => b(`sp-scheme-${k}`, TV_SCHEMES[k], scheme === k, th, cur.bright, k)).join('')}</div>
-    <span class="hint">Changes the TV within a minute and stays that way on later days.</span></div>`;
+  const pick = [(s.look || {}).scheme, (s.settings || {}).tvScheme, CONFIG.tvScheme].find(x => x in TV_SCHEMES) || 'sun';
+  return `<div class="stack sp-look"><span class="sp-lbl" id="sp-look-lbl">TV theme</span>
+    <div class="row-flex" role="group" aria-labelledby="sp-look-lbl">${Object.keys(TV_SCHEMES).map(k => `<button type="button" class="btn small" id="sp-scheme-${k}" data-sact="look" data-scheme="${k}" aria-pressed="${pick === k}">${TV_SCHEMES[k]}</button>`).join('')}</div>
+    <span class="hint">Pick the one with less glare. The TV changes within a minute and stays that way until you change it.</span></div>`;
 }
 
 document.addEventListener('input', e => { if (e.target.id === 'sp-guests') sp.guests = e.target.value; if (e.target.id === 'sp-left') sp.leftAt = e.target.value; if (e.target.id === 'sp-time') sp.timeDraft = e.target.value; });
@@ -86,7 +80,7 @@ document.addEventListener('click', e => {
   if (!b || typeof renderSimple !== 'function') return;
   const s = phoneState(), t = now(), date = dayKey(t), v = simpleView(s, date, t), act = b.dataset.sact;
   const actor = (v.tour && v.tour.guideId) || sp.guide || 'admin';
-  if (act === 'look') { sp.moreOpen = true; dispatch({ type: 'look', actor: sp.guide || 'admin', theme: b.dataset.theme, bright: false, scheme: b.dataset.scheme || undefined }); toast('TV look saved. The TV changes within a minute.'); return; }
+  if (act === 'look') { sp.moreOpen = true; dispatch({ type: 'look', actor: sp.guide || 'admin', theme: b.dataset.scheme === 'forest' ? 'dark' : 'light', bright: false, scheme: b.dataset.scheme }); toast(`${TV_SCHEMES[b.dataset.scheme]} chosen. The TV changes within a minute.`); return; }
   if (act === 'pattern') { dispatch({ type: 'pattern', actor: sp.guide || 'admin', date, pattern: b.dataset.v }); return; }
   if (act === 'guide') {
     const id = b.dataset.v; sp.guide = id;

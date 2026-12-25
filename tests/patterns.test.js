@@ -61,7 +61,8 @@ test('the pattern-only times leave out a time set by hand', () => {
   assert.ok(!T.dayTimes(s, day, false).includes('10:45') && T.dayTimes(s, day).includes('10:45')); });
 test('a TV look change from the phone is accepted, and a made-up look is refused', () => {
   assert.strictEqual(send({ type: 'look', theme: 'dark', bright: true }), '');
-  assert.ok(send({ type: 'look', theme: 'pink' }) !== ''); });
+  assert.ok(send({ type: 'look', theme: 'pink' }) !== '');
+  assert.strictEqual(send({ type: 'look', theme: 'dark', scheme: 'forest' }), ''); assert.ok(send({ type: 'look', theme: 'light', scheme: 'earth' }) !== ''); });
 test('a tour that left early gives its time back: moved to 15:30, started 14:41, the next tour can use 15:30', () => {
   const ops = [patternOp('hourly', '08:00', 1),
     { uid: 'c5xxxxxx', type: 'claim', ts: ms('12:00'), actor: 'g1', day, date: day, slot: '12:30', tourId: 'c5', seq: 2 },

@@ -19,9 +19,9 @@ const SETTING_NOTES = {
   adminCode: 'Code for the admin page and phone overrides. 6 or more characters. Keep it private.',
   phoneKey: 'Secret part of the phone links. Use the menu to make a new one if a phone is lost.',
   salt: 'Used to protect guide codes on the phones. Do not change.',
-  tvTheme: 'TV look: light or dark. Changed from the phone (TV screen).',
-  tvScheme: 'TV colours: sun, forest or earth. Changed from the phone (TV screen).',
-  tvBright: 'Yes makes the TV type heavier for sun or glare. Changed from the phone (TV screen).',
+  tvTheme: 'No longer used: each TV theme is always light or always dark.',
+  tvScheme: 'TV theme: sun (Sun disc) or forest (Forest and mustard). Changed from the phone (More, TV theme).',
+  tvBright: 'No longer used: the TV type is always bold.',
   showMedia: 'Yes shows the media panel (slides) on the TV; No hides it. The admin page can change this.',
   showPhotos: 'Yes shows guide photos or initial circles on the TV; No hides them. The admin page can change this.',
   pagesUrl: 'Address of the pages on GitHub Pages, for example https://yourname.github.io/tour-timer',
@@ -73,7 +73,7 @@ function sheetStore() {
         adminCode: String(map.adminCode || '').trim(), phoneKey: String(map.phoneKey || '').trim(), salt: String(map.salt || '').trim(),
         pagesUrl: String(map.pagesUrl || '').trim().replace(/\/+$/, ''),
         tvTheme: ['light', 'dark'].includes(String(map.tvTheme || '').trim()) ? String(map.tvTheme).trim() : '', tvBright: String(map.tvBright || 'No').trim().toLowerCase() === 'yes',
-        tvScheme: ['sun', 'forest', 'earth'].includes(String(map.tvScheme || '').trim()) ? String(map.tvScheme).trim() : '',
+        tvScheme: ['sun', 'forest'].includes(String(map.tvScheme || '').trim()) ? String(map.tvScheme).trim() : '',
         showMedia: String(map.showMedia || 'No').trim().toLowerCase() === 'yes', showPhotos: String(map.showPhotos || 'No').trim().toLowerCase() === 'yes',
       };
       return settingsMemo;

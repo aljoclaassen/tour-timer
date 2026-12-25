@@ -7,11 +7,9 @@ Object.assign(CONFIG, {
 
   // TV
   tvHeading: 'Guided tours',
-  tvTheme: 'light',           // 'light' or 'dark'. Light hides reflections better in a sunny spot
-  tvBright: false,            // true for sun or glare on the screen: heavier type, bigger timer
   approachMin: 15,            // the TV enlarges the timer and shrinks the media this long before a tour
   slideSec: 8,                // each media slide shows this long
-  tvScheme: 'sun',            // TV colours: sun (Sun disc), forest (Forest and mustard) or earth (Earth and spots). The phone's TV screen buttons change it.
+  tvScheme: 'sun',            // TV theme until one is chosen on the phone: 'sun' (Sun disc) or 'forest' (Forest and mustard)
   tvBanners: {                // the bottom strip of the TV, for each tour choice on the phone
     hourly: 'Tours leave every hour, on the half hour',
     half: 'Tours leave every half hour',

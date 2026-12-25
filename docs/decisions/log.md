@@ -28,3 +28,4 @@ Small decisions, one line each. Costly-to-reverse decisions get a full ADR in th
 | 2026-12-24 | TV colour schemes A (Forest and mustard) and C (Earth and spots) added beside B (Sun disc), chosen on the phone | Owner's branding options; lets the team try them on the real TV |
 | 2026-12-24 | TV type bold on every look; Bright mode removed; guest count required on the phone; crop window for guide photos | Owner's go-live changes |
 | 2026-12-24 | Next guide's photo shows from the end of the last tour's join time, at about a quarter of the TV's width | Owner: photos were too small and showed too briefly |
+| 2026-12-25 | Only two TV themes: Sun disc (light) and Forest and mustard (dark); no separate light, dark or bright choice | Owner tested all six on the TV; these two suit the glare at different times of day |

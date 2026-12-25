@@ -243,14 +243,18 @@ Each answer follows the six parts from the SOP.
 
 **Why there.** The wording rarely changes and is guest-facing, so it goes through a commit (a record of who changed it and when) rather than a button anyone can press. Guest-facing wording needs Anneke's approval.
 
-### How do I change the TV's look (light, dark, colour scheme)?
-**One-line answer.** On the phone: More, then under TV screen tap Light or Dark, and under TV colour scheme pick one. The TV changes within a minute and keeps that look on later days. The time is bold on every look, so there is no separate Bright mode (removed 24 December).
+### How do I change the TV's theme?
+**One-line answer.** On the phone: More, then under TV theme tap Sun disc or Forest and mustard. The TV changes within a minute and stays that way until someone changes it.
 
-**Why the phone, and why tucked away.** Guides are at the TV and see the glare; the section is closed by default so it is not tapped by accident.
+**Everyday picture.** Two pairs of glasses for the same screen: pick the pair that gives less glare at that time of day.
 
-**Other ways.** `?theme=dark` and `&bright=1` on one TV's link override the phone for that TV; `tvTheme` in `config.js` is the starting look before anyone chooses one.
+**The two themes.** Sun disc has a white background with the mustard panel. Forest and mustard has a dark background with a green panel and mustard times. Each is always light or always dark, so there is one choice to make, not three.
 
-**Colour schemes.** Under the same TV screen section, "TV colour scheme" offers Sun disc (the original mustard panel), Forest and mustard, and Earth and spots. Each works with Light and Dark. To try one on your own screen first, add `?scheme=forest&theme=dark` (or `earth`, `sun`, `light`) to the TV link.
+**Why only two.** Six looks and a Bright mode were tried on the real TV in December 2026; these two worked best for the glare at different times of day.
+
+**Why on the phone, under More.** Guides are near the TV and see the glare; under More it is not tapped by accident.
+
+**To try one on your own screen.** Add `?scheme=forest` or `?scheme=sun` to the TV link. Only that screen changes.
 
 ### If I move a tour to another time, does the pattern move with it?
 **One-line answer.** No, and the guides confirmed that is how tours really run: after a busy spell they fall back into the pattern. While a tour is at a time outside the pattern (until an hour after it left), the TV strip says times may change at short notice, instead of naming the pattern. The moved tour gets the new time and the old time is dropped for that day, but the pattern keeps its own times (on hourly, 10:30 moved to 10:45 means the next one is still 11:30).
