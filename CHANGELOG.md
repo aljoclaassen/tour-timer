@@ -2,7 +2,8 @@
 
 Newest first. Versions follow SemVer. Each entry records the live Apps Script deployment version.
 
-## Unreleased
+## [1.11.0] - 2026-12-25
+Apps Script deployment: version 14 (25 December 2026, 13:50, `v1.11.0 two TV themes`), same deployment and web address. Pages: commit 09a7142. Code.gs and Core.gs loaded from 09a7142 and checked identical; Api.gs unchanged.
 - **Two TV themes only.** Sun disc (always light) and Forest and mustard (always dark), under the same names. Light, Dark and Earth and spots are gone from the phone, which now has one choice: More, TV theme. A saved or linked look that no longer exists falls back to Sun disc. The two themes themselves look the same as before.
 - `tvTheme` and `tvBright` are no longer used in `config.js` or the Settings tab; `tvScheme` holds the theme. The change log reads "Changed TV theme".
 - Service worker cache: tour-timer-v24.
