@@ -284,7 +284,7 @@ async function main() {
     assert.ok(/still join/.test(t) && !/last tour/i.test(t) && /ask a guide/i.test(t), t);
     await context.close(); });
 
-  await test('just after a tour leaves, the next tour line is twice its old size and a long guide name still fits, on both themes', async () => {
+  await test('just after a tour leaves, the next tour line is one and a half times the small text and stays on one row, even with a long guide name, on both themes', async () => {
     for (const [name, busy] of [['Thandi', false], ['Maximiliaan', false], ['Maximiliaan', true]]) for (const scheme of ['sun', 'forest']) {
       reset(); const old = guideList[1].name; guideList[1].name = name;
       const op = o => Object.assign({ ts: FIXED - 3600000, day: today, date: today }, o), left = new Date('2026-12-18T09:33:00+02:00').getTime();
@@ -292,15 +292,15 @@ async function main() {
         op({ uid: 'e3', type: 'start', actor: 'g1', tourId: 'e1', time: left, startFrom: 'start', walkIns: true, pub: 4 }), op({ uid: 'e4', type: 'claim', actor: 'g2', tourId: 'e2', slot: '10:30' })]);
       const { context, p } = await tvOpen(`09:36&scheme=${scheme}`);
       const extra = busy ? '<p class="t-s tv-extra">An extra tour leaves at <span class="tv-accent num">10:00</span> with Maximiliaan. Ask a guide.</p>' : '';
-      const m = await p.evaluate(x => { const main = document.getElementById('tv-main'); if (x) { document.getElementById('tv').setAttribute('data-extra', ''); main.insertAdjacentHTML('beforeend', x); }
+      const m = await p.evaluate(x => { const main = document.getElementById('tv-main'); if (x) { main.insertAdjacentHTML('beforeend', x); }
         const b = e => e.getBoundingClientRect(), box = b(document.querySelector('.tv-body')), l = document.querySelector('.tv-nextline');
         return { layout: document.getElementById('tv').dataset.s, text: l.textContent, size: parseFloat(getComputedStyle(l).fontSize) / parseFloat(getComputedStyle(main.querySelector('.tv-eyebrow')).fontSize), lines: Math.round(b(l).height / parseFloat(getComputedStyle(l).lineHeight)),
           out: [...main.querySelectorAll('p, .tv-meter')].filter(e => { const r = b(e); return r.top < box.top - 1 || r.bottom > box.bottom + 1 || r.right > box.right + 1; }).map(e => e.textContent), heading: document.querySelector('.tv-brand .t-l').textContent }; }, extra);
       guideList[1].name = old;
       await p.screenshot({ path: path.join(__dirname, `tv-nextline-${name}${busy ? '-extra' : ''}-${scheme}.png`) });
       await context.close();
-      assert.strictEqual(m.layout, 'departed'); assert.ok(m.text.includes(`with ${name}`), m.text); assert.ok(Math.abs(m.size - 2) < 0.01, 'size ' + m.size);
-      assert.deepStrictEqual(m.out, [], name + ' ' + scheme + ' cut off'); assert.ok(/, in \d/.test(m.text), m.text); assert.strictEqual(m.heading, 'Guided Tours'); } });
+      assert.strictEqual(m.layout, 'departed'); assert.ok(m.text.includes(`with ${name}`), m.text); assert.ok(Math.abs(m.size - 1.5) < 0.01, 'size ' + m.size);
+      assert.deepStrictEqual(m.out, [], name + ' ' + scheme + ' cut off'); assert.ok(/, in \d/.test(m.text), m.text); assert.strictEqual(m.lines, 1, name + ' runs onto a second row'); assert.strictEqual(m.heading, 'Guided Tours'); } });
 
   await browser.close(); server.close();
   console.log(`\n${passed} passed`);

@@ -187,7 +187,6 @@ function renderTV() {
   tv.toggleAttribute('data-nomedia', !tvShows('showMedia'));
   document.getElementById('tv-clock').textContent = fmtTime(t);
   document.getElementById('tv-main').innerHTML = main + extra;
-  tv.toggleAttribute('data-extra', !!extra);
   tv.toggleAttribute('data-guide', main.includes('class="tv-guide"'));
   document.getElementById('tv-media').setAttribute('aria-hidden', layout === 'call' || layout === 'departed' || layout === 'full');
   renderTVMedia(); renderTicker(st);

@@ -391,9 +391,6 @@ input[aria-invalid="true"] { border-color: var(--danger); outline: 2px solid var
 /* Call screen: photo on the left, arrow on its right, photo the same size as on the Next tour screen. */
 .tv[data-guide] .tv-call-side { display: flex; flex-direction: row; align-items: center; justify-content: flex-end; gap: 3cqw; }
 .tv[data-guide][data-s="call"] .tv-guide .tv-circle { width: 22cqw; height: 22cqw; }
-/* Just after a tour leaves: the "Next tour ... with ..." line, twice its old size (2.4 to 4.8). */
-.tv .tv-main .tv-nextline { font-size: 4.8cqw; line-height: 1.15; }
+/* Just after a tour leaves: the "Next tour ... with ..." line. 3.6 keeps it on one row, even with a long guide name (2.4 was too small, 4.8 too wide). */
+.tv .tv-main .tv-nextline { font-size: 3.6cqw; line-height: 1.15; }
 .tv-keep { white-space: nowrap; }   /* "in 54:00" moves to the next line together, never split */
-/* When an extra tour is announced as well, the join countdown gives up a little height so every line fits. */
-.tv[data-extra][data-s="departed"] .t-xl { font-size: 11cqw; }
-.tv[data-extra][data-s="departed"] .tv-main { gap: .8cqw; }

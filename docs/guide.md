@@ -369,7 +369,7 @@ Each answer follows the six parts from the SOP.
 
 | Area | State |
 | --- | --- |
-| Release | 2.0.0, live since 25 December 2026. Apps Script deployment version 14. Cache `tour-timer-v25` |
+| Release | 2.0.1, 25 December 2026 (live since 2.0.0, the same day). Apps Script deployment version 14. Cache `tour-timer-v26` |
 | Brand | Two TV themes: Sun disc (light) and Forest and mustard (dark) |
 | TV and sun | The TV is in use. The theme is switched on the phone to suit the glare |
 | Audio | Parked until a live TV test |

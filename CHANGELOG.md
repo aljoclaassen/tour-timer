@@ -2,6 +2,10 @@
 
 Newest first. Versions follow SemVer. Each entry records the live Apps Script deployment version.
 
+## [2.0.1] - 2026-12-25
+Pages only. Apps Script stays on version 14. Service worker cache: tour-timer-v26.
+- The next tour line shown just after a tour leaves is three quarters of its 2.0.0 size (one and a half times the original). It stays on one row, even with a long guide name. The join countdown keeps its full size when an extra tour is announced.
+
 ## [2.0.0] - 2026-12-25
 **Live version.** Pages only. Apps Script stays on version 14. Service worker cache: tour-timer-v25.
 - "Test: sample data only" is gone from the phone and admin pages. Status in the documents now reads live, still on personal accounts.
