@@ -7,12 +7,12 @@ const root = path.join(__dirname, '..'), dir = fs.mkdtempSync(path.join(os.tmpdi
 const clip = (name, src, sec) => execFileSync('ffmpeg', ['-v', 'error', '-y', '-f', 'lavfi', '-i', `${src}=s=640x360:r=25:d=${sec}`, '-c:v', 'libvpx', '-b:v', '500k', path.join(dir, name)]);
 clip('a.webm', 'testsrc2', 3); clip('b.webm', 'testsrc', 2); fs.writeFileSync(path.join(dir, 'broken.webm'), 'not a video');
 const PIC = 'data:image/svg+xml;utf8,<svg xmlns=%22http://www.w3.org/2000/svg%22 width=%2216%22 height=%229%22><rect width=%2216%22 height=%229%22 fill=%22teal%22/></svg>';
-let videos = [], slides = [], on = true, scheme = 'sun', hits = {}, tours = [];
+let pats = [], videos = [], slides = [], on = true, scheme = 'sun', hits = {}, tours = [];
 const types = { '.js': 'text/javascript', '.html': 'text/html', '.css': 'text/css', '.png': 'image/png', '.webm': 'video/webm' };
 const server = http.createServer((q, r) => {
   const p = decodeURIComponent(q.url.split('?')[0]);
   if (q.method === 'POST') { let b = ''; q.on('data', d => b += d); q.on('end', () => { const a = JSON.parse(b).action; r.setHeader('content-type', 'application/json');
-    r.end(JSON.stringify(a === 'media' ? { ok: true, slides, photos: {} } : { ok: true, guides: [{ id: 'g1', name: 'Thandi' }], tours, promo: [], patterns: [], dayEnd: false, mediaV: 'v1',
+    r.end(JSON.stringify(a === 'media' ? { ok: true, slides, photos: {} } : { ok: true, guides: [{ id: 'g1', name: 'Thandi' }], tours, promo: [], patterns: pats, dayEnd: false, mediaV: 'v1',
       settings: { tourTimes: ['08:30', '09:30', '10:30'], joinWindowMin: 15, autoSendTime: '17:00', showMedia: on, showPhotos: true, tvScheme: scheme } })); }); return; }
   const media = p.startsWith('/assets/media/'), f = media ? path.join(dir, path.basename(p)) : path.join(root, p);
   if (media) hits[path.basename(p)] = (hits[path.basename(p)] || 0) + 1;
@@ -62,5 +62,14 @@ const V = n => `assets/media/${n}`;
     videos = [V('broken.webm'), V('b.webm')]; slides = []; const b = await open('09:00'); await playing(b.p); await b.context.close(); });
   await test('switched off: nothing plays and nothing is downloaded', async () => { on = false; videos = [V('a.webm')]; const { context, p } = await open('09:00'); await p.waitForTimeout(2500);
     assert.strictEqual(hits['a.webm'], undefined); assert.strictEqual(await p.locator('video').count(), 0); on = true; await context.close(); });
+  await test('every half hour: the video stays large until the call; hourly: it makes way 15 minutes before; media off: the timer grows as before', async () => { videos = [V('a.webm')]; slides = [];
+    const state = async (pattern, at, media = true) => { on = media; pats = [{ ts: Date.now() - 6 * 3600000, pattern }]; const { context, p } = await open(at); if (media) await playing(p); await p.waitForTimeout(500);
+      const r = await p.evaluate(() => [document.getElementById('tv').dataset.s, Math.round(document.getElementById('tv-media').getBoundingClientRect().width / innerWidth * 100)]); if (pattern === 'half' && media) await p.screenshot({ path: path.join(__dirname, 'tv-video-half.png') }); await context.close(); return r; };
+    const half = await state('half', '09:22'), hour = await state('hourly', '09:22'), off = await state('half', '09:22', false); on = true; pats = [];
+    assert.ok(half[0] === 'idle' && half[1] > 50, 'half: ' + half); assert.ok(hour[0] === 'approach' && hour[1] < 40, 'hourly: ' + hour); assert.strictEqual(off[0], 'approach'); });
+  await test('an offer with an end date shows on its last day and is gone the day after', async () => { slides = [];
+    const day = n => { const d = new Date(Date.now() + n * 86400000); return new Intl.DateTimeFormat('en-CA', { timeZone: 'Africa/Johannesburg' }).format(d); };
+    videos = [{ file: V('a.webm'), until: day(0) }]; let o = await open('09:00'); await playing(o.p); await o.context.close(); hits = {};
+    videos = [{ file: V('a.webm'), until: day(-1) }]; o = await open('09:00'); await o.p.waitForTimeout(2500); assert.strictEqual(await o.p.locator('video').count(), 0); assert.strictEqual(hits['a.webm'], undefined); await o.context.close(); });
   await browser.close(); server.close(); console.log(`\n${passed} passed`);
 })().catch(e => { console.error(e); process.exit(1); });

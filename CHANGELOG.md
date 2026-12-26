@@ -2,6 +2,13 @@
 
 Newest first. Versions follow SemVer. Each entry records the live Apps Script deployment version.
 
+## [2.2.0] - 2026-12-26
+Pages only. Apps Script stays on version 14. Service worker cache: tour-timer-v29.
+- First video: BOA Foundation "Adopt an animal" (22 seconds, no sound, 1280 x 790, 8.6 MB). It shows once the media panel is switched on in admin, Settings.
+- A video can have dates (`from`, `until`). This one stops by itself after 15 January 2027, the last day of the offer.
+- With tours every half hour and the media panel on, the media stays large until the call, 5 minutes before a tour. Hourly and busy days are unchanged.
+- Two more checks in the tests.
+
 ## [2.1.0] - 2026-12-26
 Pages only. Apps Script stays on version 14. Service worker cache: tour-timer-v28.
 - **The TV's media slot can play short videos.** Files go in `assets/media/` and are listed in `config.js` (`tvVideos`, empty for now, so nothing changes on the TV yet). Each video plays in full without sound, then the picture slides take their turns; one video on its own repeats.

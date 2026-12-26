@@ -104,7 +104,9 @@ function tvLayout(st, t) {
   if (st.full && !st.called) return 'full';
   if (st.dayEnded) return 'idle';
   if (st.called) return 'call';
-  if (st.next && at(st.date, st.next) - t <= CONFIG.approachMin * MIN) return 'approach';
+  // With tours every half hour the media would never be large, so on those days it stays large until the call, 5 minutes before.
+  const mediaFirst = tvShows('showMedia') && currentPattern(server, st.date) === 'half';
+  if (st.next && !mediaFirst && at(st.date, st.next) - t <= CONFIG.approachMin * MIN) return 'approach';
   return 'idle';
 }
 
@@ -114,7 +116,9 @@ function tvLayout(st, t) {
 // The TV keeps its own copy (cache "tt-media"), so a video is downloaded once and still plays without signal.
 const VIDEO_STORE = 'tt-media', VIDEO_STALL_MS = 15000, VIDEO_RETRY_MS = 5 * MIN;
 const tvVid = { el: null, i: 0, since: 0, file: '', urls: {}, loading: {}, failed: {}, pos: -1, movedAt: 0, on: false, sig: '' };
-const videoList = () => (CONFIG.tvVideos || []).filter(f => typeof f === 'string' && f);
+// An entry is a file name, or { file, from, until } with dates (both days included), so an offer stops showing by itself when it ends.
+const videoList = (day = dayKey(now())) => (CONFIG.tvVideos || []).map(v => typeof v === 'string' ? { file: v } : v || {})
+  .filter(v => v.file && (!v.from || v.from <= day) && (!v.until || v.until >= day)).map(v => v.file);
 async function videoUrl(file) {
   let store = null, res = null;
   try { store = await caches.open(VIDEO_STORE); res = await store.match(file); } catch (e) { /* this browser keeps no copies: use the network */ }
@@ -145,7 +149,7 @@ function videoNext() { tvVid.i += 1; tvVid.since = Date.now(); tvVid.file = ''; 
 // Runs once a second with the rest of the TV. Returns true when it is looking after the slot, false to leave it to the slides.
 function renderTVVideo(layout) {
   const el = document.getElementById('tv-media');
-  if (!videoList().length) return false;
+  if (!videoList().length) { if (tvVid.el) { tvVid.el.pause(); tvVid.el.remove(); tvVid.el = null; tvVid.sig = ''; tvLast.slide = -1; } return false; }
   if (!tvShows('showMedia')) { if (tvVid.el) tvVid.el.pause(); tvVid.on = false; return true; }   // switched off: nothing is downloaded
   const ready = videoList().filter(videoReady);
   if (layout === 'call' || layout === 'departed') { if (tvVid.el) tvVid.el.pause(); tvVid.on = false; return true; }   // the timer has the whole screen

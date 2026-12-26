@@ -46,7 +46,7 @@ const server = http.createServer((req, res) => {
   let f = path.join(root, decodeURIComponent(req.url.split('?')[0]).replace(/^\/+/, '') || 'index.html');
   if (!fs.existsSync(f) || fs.statSync(f).isDirectory()) { res.statusCode = 404; return res.end(); }
   let body = fs.readFileSync(f);
-  if (f.endsWith('config.js')) body = Buffer.concat([body, Buffer.from("\nCONFIG.apiUrl = '/api';\n")]);
+  if (f.endsWith('config.js')) body = Buffer.concat([body, Buffer.from("\nCONFIG.apiUrl = '/api'; CONFIG.tvVideos = [];\n")]);
   res.setHeader('content-type', { '.js': 'text/javascript', '.html': 'text/html', '.css': 'text/css', '.png': 'image/png' }[path.extname(f)] || 'text/plain'); res.end(body);
 });
 
