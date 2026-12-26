@@ -395,8 +395,10 @@ input[aria-invalid="true"] { border-color: var(--danger); outline: 2px solid var
 .tv .tv-main .tv-nextline { font-size: 3.6cqw; line-height: 1.15; }
 .tv-keep { white-space: nowrap; }   /* "in 54:00" moves to the next line together, never split */
 /* TV: short videos. The whole picture always shows: nothing is cut off, and the space around it takes the TV's own background. */
-.tv-slide.tv-vid { border: 0; padding: 0; background: transparent; display: block; }
+.tv-slide.tv-vid { border: 0; padding: 0; background: transparent; display: block; border-radius: 0 !important; }   /* some TVs draw no video inside rounded corners */
 .tv-slide.tv-vid::before, .tv-slide.tv-vid::after { content: none; }
 .tv-vid video { width: 100%; height: 100%; object-fit: contain; display: block; }
-.tv-slide.tv-vid[hidden], .tv-vid-pic[hidden] { display: none; }
+.tv-slide.tv-vid[hidden], .tv-vid-pic[hidden], .tv-still[hidden] { display: none; }
+.tv-still { position: absolute; left: 0; top: 0; width: 100%; height: 100%; background: transparent center / contain no-repeat; }
+#tv-check { position: fixed; left: 0; bottom: 0; z-index: 99; margin: 0; padding: 12px 16px; max-width: 70vw; white-space: pre-wrap; background: #000; color: #fff; font: 18px/1.4 monospace; }
 .tv-vid-pic { height: 100%; }

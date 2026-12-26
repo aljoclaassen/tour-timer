@@ -2,6 +2,13 @@
 
 Newest first. Versions follow SemVer. Each entry records the live Apps Script deployment version.
 
+## [2.2.1] - 2026-12-26
+Pages only. Apps Script stays on version 14. Service worker cache: tour-timer-v30.
+- The video did not show on the waiting-area TV, although it played on a laptop. The likely cause is that some TV browsers cannot play a saved copy of a video. Each video now has three ways to show, tried in order: the saved copy, straight from the site, then still pictures from the video. The TV remembers which one works.
+- The stills also fill the slot while a video downloads, so it is never empty.
+- Lighter copy of the adoption video for the TV: 1024 x 632, 3.1 MB (was 8.6 MB), an easier H.264 setting, square corners.
+- `tv.html?check=1` shows what the video player is doing, for a TV that gives no other sign. Four more tests.
+
 ## [2.2.0] - 2026-12-26
 Pages only. Apps Script stays on version 14. Service worker cache: tour-timer-v29.
 - First video: BOA Foundation "Adopt an animal" (22 seconds, no sound, 1280 x 790, 8.6 MB). It shows once the media panel is switched on in admin, Settings.

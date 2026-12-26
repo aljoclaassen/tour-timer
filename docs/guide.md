@@ -227,6 +227,21 @@ Each answer follows the six parts from the SOP.
 
 **What would change the answer.** If videos change every week, an upload button on the admin page would be worth building, with the files kept in Google Drive.
 
+### Why can a video play on a laptop but not on the TV?
+**Question.** The same link played the video on a laptop, but the TV's media slot did not. Why?
+
+**One-line answer.** A TV's browser is a smaller, older kind of browser, so the app now tries three ways to show each video and uses the first that works.
+
+**Everyday picture.** A new DVD that plays on one player and not on another: you try the other player, and if none works you put the poster up instead.
+
+**Terms.** The *saved copy* is the video kept in the TV's browser. *Direct* means played straight from the website. *Stills* are clear pictures taken from the video. A *fallback* is the next thing to try when the first does not work.
+
+**Why this and not the alternative.** Guessing one cause and changing only that could leave the slot empty again. With fallbacks something always shows, even on a TV that cannot play video at all.
+
+**How to see what a TV is doing.** Open the TV link with `?check=1` added. A black box lists the release, whether the media panel is on, which way is in use and the last problem.
+
+**What would change the answer.** If the TV only ever manages stills, a small streaming stick plugged into it would play the real video.
+
 ### What shows in the strip at the bottom of the TV?
 **Question.** What is the black strip, and what puts words in it?
 
@@ -401,7 +416,7 @@ Each answer follows the six parts from the SOP.
 
 | Area | State |
 | --- | --- |
-| Release | 2.2.0, 26 December 2026 (live since 2.0.0, 25 December). Apps Script deployment version 14. Cache `tour-timer-v29` |
+| Release | 2.2.1, 26 December 2026 (live since 2.0.0, 25 December). Apps Script deployment version 14. Cache `tour-timer-v30` |
 | Brand | Two TV themes: Sun disc (light) and Forest and mustard (dark) |
 | TV and sun | The TV is in use. The theme is switched on the phone to suit the glare |
 | Audio | Parked until a live TV test |

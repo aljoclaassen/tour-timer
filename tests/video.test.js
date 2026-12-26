@@ -7,8 +7,9 @@ const root = path.join(__dirname, '..'), dir = fs.mkdtempSync(path.join(os.tmpdi
 const clip = (name, src, sec) => execFileSync('ffmpeg', ['-v', 'error', '-y', '-f', 'lavfi', '-i', `${src}=s=640x360:r=25:d=${sec}`, '-c:v', 'libvpx', '-b:v', '500k', path.join(dir, name)]);
 clip('a.webm', 'testsrc2', 3); clip('b.webm', 'testsrc', 2); fs.writeFileSync(path.join(dir, 'broken.webm'), 'not a video');
 const PIC = 'data:image/svg+xml;utf8,<svg xmlns=%22http://www.w3.org/2000/svg%22 width=%2216%22 height=%229%22><rect width=%2216%22 height=%229%22 fill=%22teal%22/></svg>';
-let pats = [], videos = [], slides = [], on = true, scheme = 'sun', hits = {}, tours = [];
-const types = { '.js': 'text/javascript', '.html': 'text/html', '.css': 'text/css', '.png': 'image/png', '.webm': 'video/webm' };
+for (const [n, c] of [[1, 'navy'], [2, 'olive']]) fs.writeFileSync(path.join(dir, `s${n}.jpg`), `<svg xmlns="http://www.w3.org/2000/svg" width="16" height="9"><rect width="16" height="9" fill="${c}"/></svg>`);
+let pats = [], videos = [], slides = [], on = true, init = null, scheme = 'sun', hits = {}, tours = [];
+const types = { '.js': 'text/javascript', '.html': 'text/html', '.css': 'text/css', '.png': 'image/png', '.webm': 'video/webm', '.jpg': 'image/svg+xml' };
 const server = http.createServer((q, r) => {
   const p = decodeURIComponent(q.url.split('?')[0]);
   if (q.method === 'POST') { let b = ''; q.on('data', d => b += d); q.on('end', () => { const a = JSON.parse(b).action; r.setHeader('content-type', 'application/json');
@@ -27,7 +28,7 @@ const V = n => `assets/media/${n}`;
   await new Promise(r => server.listen(0, r)); const base = `http://127.0.0.1:${server.address().port}`, browser = await chromium.launch();
   const open = async (at, ctx) => { const context = ctx || await browser.newContext({ viewport: { width: 1280, height: 720 }, serviceWorkers: 'block' });
     // A TV that already has this release, so its one self-reload after an update does not interrupt the checks.
-    await context.addInitScript(r => localStorage.setItem('tt:release', JSON.stringify(r)), RELEASE); const p = await context.newPage(); await p.goto(`${base}/tv.html?at=${at}`); await p.waitForSelector('#tv-main p'); return { context, p }; };
+    await context.addInitScript(r => localStorage.setItem('tt:release', JSON.stringify(r)), RELEASE); if (init) await context.addInitScript(init); const p = await context.newPage(); await p.goto(`${base}/tv.html?at=${at}`); await p.waitForSelector('#tv-main p'); return { context, p }; };
   const playing = p => p.waitForFunction(() => { const v = document.querySelector('.tv-vid video'); return v && !v.paused && v.currentTime > 0.2; }, null, { timeout: 12000 });
   const see = p => p.evaluate(() => { const v = document.querySelector('.tv-vid video'), pic = document.querySelector('.tv-vid-pic'); return v && !v.closest('.tv-vid').hidden ? 'video:' + Math.round(v.duration) : pic && !pic.hidden ? 'picture' : 'other'; });
 
@@ -71,5 +72,18 @@ const V = n => `assets/media/${n}`;
     const day = n => { const d = new Date(Date.now() + n * 86400000); return new Intl.DateTimeFormat('en-CA', { timeZone: 'Africa/Johannesburg' }).format(d); };
     videos = [{ file: V('a.webm'), until: day(0) }]; let o = await open('09:00'); await playing(o.p); await o.context.close(); hits = {};
     videos = [{ file: V('a.webm'), until: day(-1) }]; o = await open('09:00'); await o.p.waitForTimeout(2500); assert.strictEqual(await o.p.locator('video').count(), 0); assert.strictEqual(hits['a.webm'], undefined); await o.context.close(); });
+  const stillSeen = p => p.evaluate(() => { const e = document.querySelector('.tv-still'); return e && !e.hidden && !e.closest('.tv-vid').hidden ? e.style.backgroundImage : ''; });
+  await test('a TV that cannot play a saved copy plays the file directly, and remembers that', async () => { slides = []; videos = [{ file: V('a.webm'), stills: [V('s1.jpg'), V('s2.jpg')] }];
+    init = () => { URL.createObjectURL = () => 'blob:http://not-supported/1'; };
+    const { context, p } = await open('09:00'); await playing(p); await p.waitForTimeout(1500); assert.ok(!(await p.evaluate(() => document.querySelector('.tv-vid video').src)).startsWith('blob:')); assert.strictEqual(await stillSeen(p), '', 'stills still cover the video');
+    await p.reload(); await playing(p); assert.strictEqual(await p.evaluate(() => tvVid.note), '', 'tried the saved copy again'); init = null; await context.close(); });
+  await test('a TV that silently never starts a saved copy also moves on to the direct file', async () => {
+    init = () => { const play = HTMLMediaElement.prototype.play; HTMLMediaElement.prototype.play = function () { return this.src.startsWith('blob:') ? new Promise(() => {}) : play.call(this); }; Object.defineProperty(HTMLMediaElement.prototype, 'autoplay', { set() {}, get() { return false; } }); const sa = Element.prototype.setAttribute; Element.prototype.setAttribute = function (k, v) { if (k !== 'autoplay') sa.call(this, k, v); }; };
+    const { context, p } = await open('09:00'); await p.waitForTimeout(3000); assert.ok(/s\d.jpg/.test(await stillSeen(p)), 'slot empty while waiting'); await p.waitForFunction(() => { const v = document.querySelector('.tv-vid video'); return v && v.currentTime > 0.2; }, null, { timeout: 20000 }); init = null; await context.close(); });
+  await test('a TV that cannot play video at all shows the stills in turn, then the slides', async () => { slides = [{ id: 2, caption: 'Lunch', img: PIC }];
+    init = () => { HTMLMediaElement.prototype.play = function () { this.dispatchEvent(new Event('error')); return Promise.reject(new Error('no')); }; };
+    const { context, p } = await open('09:00'); const seen = new Set(); for (let i = 0; i < 28; i++) { const s = await stillSeen(p); seen.add(s ? s.match(/s\d/)[0] : await p.locator('.tv-pic:visible').count() ? 'slide' : 'EMPTY'); await p.waitForTimeout(500); }
+    assert.ok(seen.has('s1') && seen.has('s2') && seen.has('slide'), [...seen].join()); init = null; slides = []; await context.close(); });
+  await test('?check=1 says what the player is doing', async () => { const { context, p } = await open('09:00&check=1'); await playing(p); await p.waitForTimeout(1200); const t = await p.textContent('#tv-check'); assert.ok(/Way copy/.test(t) && /playing/.test(t) && /Media panel on/.test(t), t); await context.close(); });
   await browser.close(); server.close(); console.log(`\n${passed} passed`);
 })().catch(e => { console.error(e); process.exit(1); });

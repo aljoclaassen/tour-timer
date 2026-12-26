@@ -6,6 +6,10 @@ Owner: Aljo Claassen. Live since 25 December 2026 on a personal Google account (
 - Nothing to do. The trigger checks every 15 minutes and sends the report once, at or after the report time in the Settings tab.
 - The report arrives by email with a PDF and CSV, filed in Drive under Tour Timer reports / year / month.
 
+## The TV shows no video
+1. Check admin, Settings: "Show the media panel (slides)" is ticked. In the last 5 minutes before a tour, and while guests can still join one, the slot is hidden on purpose.
+2. Open the TV link with `?check=1` added and take a photo of the black box. "Way copy", "Way direct" or "Way none" says how it is playing; "Last problem" says why not.
+
 ## Updating the code
 1. Change the file in this repo and commit it with a message that says what and why.
 2. Apps Script files: open the Apps Script editor, replace the matching file's contents with the repo file, save.

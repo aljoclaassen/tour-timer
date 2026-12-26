@@ -8,8 +8,9 @@ Object.assign(CONFIG, {
   // TV
   tvHeading: 'Guided Tours',
   approachMin: 15,            // the TV enlarges the timer and shrinks the media this long before a tour
-  tvVideos: [                 // short videos for the media slot, in order. "until" is the last day it shows. A changed video needs a new file name
-    { file: 'assets/media/boa-adopt-an-animal-dec-2026.mp4', until: '2027-01-15' },
+  tvVideos: [                 // short videos for the media slot, in order. "until" is the last day it shows; "stills" are pictures from it, for a TV that can't play it. A changed video needs a new file name
+    { file: 'assets/media/boa-adopt-an-animal-dec-2026-tv.mp4', until: '2027-01-15',
+      stills: ['assets/media/boa-adopt-an-animal-dec-2026-1.jpg', 'assets/media/boa-adopt-an-animal-dec-2026-2.jpg', 'assets/media/boa-adopt-an-animal-dec-2026-3.jpg', 'assets/media/boa-adopt-an-animal-dec-2026-4.jpg', 'assets/media/boa-adopt-an-animal-dec-2026-5.jpg', 'assets/media/boa-adopt-an-animal-dec-2026-6.jpg'] },
   ],
   slideSec: 8,                // each media slide shows this long
   tvScheme: 'sun',            // TV theme until one is chosen on the phone: 'sun' (Sun disc) or 'forest' (Forest and mustard)
