@@ -2,6 +2,12 @@
 
 Newest first. Versions follow SemVer. Each entry records the live Apps Script deployment version.
 
+## [2.0.2] - 2026-12-26
+Pages only. Apps Script stays on version 14. Service worker cache: tour-timer-v27.
+- Fixed: after saving on the admin Settings tab, the form refilled with the old values. "Show guide photos" looked unticked although it was on, and the next save of any setting then switched photos off. The form now keeps what was ticked while saving, after saving, after Refresh and after a failed save.
+- Fixed: a Settings page left open can no longer undo a media or photo switch changed on another device.
+- Saving settings is one request instead of two, and the button reads "Saving" meanwhile. Two tests added.
+
 ## [2.0.1] - 2026-12-25
 Pages only. Apps Script stays on version 14. Service worker cache: tour-timer-v26.
 - The next tour line shown just after a tour leaves is three quarters of its 2.0.0 size (one and a half times the original). It stays on one row, even with a long guide name. The join countdown keeps its full size when an extra tour is announced.

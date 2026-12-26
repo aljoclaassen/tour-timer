@@ -706,17 +706,26 @@ function changesHtml() {
       </tbody></table></div>` : `<p class="empty">No changes on ${fmtDate(day)}.</p>`}</div>`;
 }
 
+// The form shows the saved settings until something is changed. Only then is a draft made, and it keeps every edit through
+// redraws (Refresh, a slow or failed save) until it is saved or discarded.
+const settingsEdit = () => ui.settingsDraft || (ui.settingsDraft = JSON.parse(JSON.stringify(server.settings)));
+document.addEventListener('input', e => {
+  const f = e.target.form; if (!f || f.dataset.form !== 'settings' || !e.target.name) return;
+  const key = { join: 'joinWindowMin', send: 'autoSendTime', email: 'reportEmail', showMedia: 'showMedia', showPhotos: 'showPhotos' }[e.target.name];
+  if (key) settingsEdit()[key] = e.target.type === 'checkbox' ? e.target.checked : e.target.value;
+});
 function settingsHtml() {
-  const d = ui.settingsDraft || (ui.settingsDraft = JSON.parse(JSON.stringify(server.settings)));
+  if (!adminLoaded) return `<div class="card"><p class="muted">${ui.adminError ? esc(ui.adminError) : 'Loading the settings.'}</p></div>`;
+  const d = ui.settingsDraft || server.settings;
   return `<form class="card" data-form="settings" novalidate>
     <div class="stack"><h3>Tour times</h3>
       <div class="times">${sortTimes(d.tourTimes).map(t => `<span class="time-chip num">${t}<button type="button" data-act="rmtime" data-t="${t}" aria-label="Remove ${t}">×</button></span>`).join('') || '<span class="muted">No tour times. Add at least one.</span>'}</div>
       <div class="row-flex" style="align-items:end"><div class="field"><label for="s-add">Add a tour time</label><input type="time" id="s-add"></div><button type="button" class="btn" data-act="addtime">Add tour time</button></div>
     </div>
     <div class="grid2">
-      <div class="field"><label for="s-join">Join window (minutes)</label><input id="s-join" name="join" type="number" min="${CONFIG.joinWindowLimits[0]}" max="${CONFIG.joinWindowLimits[1]}" value="${d.joinWindowMin}">
+      <div class="field"><label for="s-join">Join window (minutes)</label><input id="s-join" name="join" type="number" min="${CONFIG.joinWindowLimits[0]}" max="${CONFIG.joinWindowLimits[1]}" value="${esc(String(d.joinWindowMin))}">
         <span class="hint">How long the TV shows "you can still join" after a tour leaves.</span></div>
-      <div class="field"><label for="s-send">Automatic report time</label><input id="s-send" name="send" type="time" value="${d.autoSendTime}"></div>
+      <div class="field"><label for="s-send">Automatic report time</label><input id="s-send" name="send" type="time" value="${esc(d.autoSendTime)}"></div>
       <div class="field"><label for="s-email">Report email address</label><input id="s-email" name="email" type="email" value="${esc(d.reportEmail)}" autocomplete="off">
         <span class="hint">Use an organisational address. The report contains guide names.</span></div>
     </div>
@@ -727,7 +736,7 @@ function settingsHtml() {
     <p class="hint">Guides and their codes, the admin code and the promo messages are kept in the Google Sheet, in the Guides, Settings and Promo tabs.</p>
     <p class="err" role="alert">${esc(ui.settingsError)}</p>
     ${ui.settingsNotice ? `<p class="notice">${esc(ui.settingsNotice)}</p>` : ''}
-    <div class="row-flex"><button class="btn primary">Save settings</button><button type="button" class="btn" data-act="discard">Discard changes</button></div>
+    <div class="row-flex"><button class="btn primary"${ui.settingsSaving ? ' disabled' : ''}>${ui.settingsSaving ? 'Saving' : 'Save settings'}</button><button type="button" class="btn" data-act="discard"${ui.settingsSaving ? ' disabled' : ''}>Discard changes</button></div>
   </form>`;
 }
 
@@ -920,7 +929,7 @@ async function adminLoad() {
     CONFIG.guides = r.guides || [];
     (r.ops || []).forEach(o => adminOps.set(o.uid, o));
     server = buildState([...adminOps.values()], r.settings);
-    adminLoaded = true; ui.adminError = '';
+    adminLoaded = true; ui.logStale = false; ui.adminError = '';
   } catch (e) {
     ui.adminError = e.message === 'setup' ? 'This copy of the pages is not connected yet.' : "Couldn't reach the server. Check the internet connection and try Refresh.";
   } finally { ui.loading = false; renderAdmin(); if (ui.adminTab === 'media' && !ui.media && !ui.mediaError) mediaLoad(); }
@@ -1147,20 +1156,24 @@ function adminSubmit(kind, v) {
     if (daysIn(v.from, v.to).length > 366) { ui.adminError = 'Choose a range of one year or less.'; return renderAdmin(); }
     ui.adminError = ''; ui.range = { from: v.from, to: v.to }; ui.showCsv = false; return adminLoad();
   }
-  const d = ui.settingsDraft, join = Number(v.join), email = (v.email || '').trim();
+  if (ui.settingsSaving) return;
+  const d = settingsEdit(), join = Number(v.join), email = (v.email || '').trim();
   ui.settingsNotice = '';
   if (!d.tourTimes.length) { ui.settingsError = 'Add at least one tour time.'; return renderAdmin(); }
   if (!Number.isInteger(join) || join < CONFIG.joinWindowLimits[0] || join > CONFIG.joinWindowLimits[1]) { ui.settingsError = `Set the join window between ${CONFIG.joinWindowLimits[0]} and ${CONFIG.joinWindowLimits[1]} minutes.`; return renderAdmin(); }
   if (!HM_RE.test(v.send || '')) { ui.settingsError = 'Enter the automatic report time as HH:MM.'; return renderAdmin(); }
   if (!EMAIL_RE.test(email)) { ui.settingsError = 'Enter a valid email address, for example tours@example.org.'; return renderAdmin(); }
-  ui.settingsError = ''; ui.loading = true; renderAdmin();
-  adminCall({ op: 'settings', settings: { tourTimes: sortTimes(d.tourTimes), joinWindowMin: join, autoSendTime: v.send, reportEmail: email, showMedia: v.showMedia === 'on', showPhotos: v.showPhotos === 'on' } }).then(r => {
-    ui.loading = false;
+  ui.settingsError = ''; ui.settingsSaving = true; renderAdmin();
+  // A switch goes along only if it was changed here, so a page left open can't undo a change made on another device.
+  const flip = k => !!d[k] === !!server.settings[k] ? undefined : !!d[k];
+  adminCall({ op: 'settings', settings: { tourTimes: sortTimes(d.tourTimes), joinWindowMin: join, autoSendTime: v.send, reportEmail: email, showMedia: flip('showMedia'), showPhotos: flip('showPhotos') } }).then(r => {
+    ui.settingsSaving = false;
     if (!r.ok) { ui.settingsError = r.error; return renderAdmin(); }
-    ui.settingsDraft = null;
+    // The answer holds the saved settings, so nothing else needs loading. The change log reloads when it is opened.
+    server.settings = { ...server.settings, ...r.settings }; ui.settingsDraft = null; ui.logStale = true;
     ui.settingsNotice = r.changed ? 'Settings saved. The TV and phones pick them up within a minute.' : 'No changes to save.';
-    adminLoad();
-  }).catch(() => { ui.loading = false; ui.settingsError = "Couldn't reach the server. Your changes are still here: try Save again."; renderAdmin(); });
+    renderAdmin();
+  }).catch(() => { ui.settingsSaving = false; ui.settingsError = "Couldn't reach the server. Your changes are still here: try Save again."; renderAdmin(); });
 }
 
 document.addEventListener('click', e => {
@@ -1223,7 +1236,7 @@ document.addEventListener('click', e => {
   else if (act === 'mediaclearimg') { ui.mediaDraft.img = ''; ui.mediaDraft.preview = ''; ui.mediaDraft.existing = ''; renderAdmin(); }
   else if (act === 'mediadel') { if (confirm('Delete this item from the TV? This cannot be undone.')) mediaCall({ op: 'promoDelete', row: Number(b.dataset.row) }, 'Deleted.'); }
   else if (act === 'photodel') mediaCall({ op: 'photoSave', guideId: b.dataset.id, img: '' }, 'Photo removed. The TV shows the coloured circle again.');
-  else if (act === 'tab') { ui.adminTab = b.dataset.tab; ui.settingsNotice = ''; ui.mediaNotice = ''; renderAdmin(); if (ui.adminTab === 'media' && !ui.media) mediaLoad(); }
+  else if (act === 'tab') { ui.adminTab = b.dataset.tab; ui.settingsNotice = ''; ui.mediaNotice = ''; renderAdmin(); if (ui.adminTab === 'media' && !ui.media) mediaLoad(); if (ui.adminTab === 'changes' && ui.logStale) adminLoad(); }
   else if (act === 'quick') {
     const today = dayKey(now()), q = b.dataset.q;
     ui.range = q === 'today' ? { from: today, to: today } : q === '7' ? { from: addDays(today, -6), to: today } : { from: today.slice(0, 8) + '01', to: today };
@@ -1251,12 +1264,12 @@ document.addEventListener('click', e => {
       toast(`Report sent to ${r.sentTo}.`); adminLoad();
     }).catch(() => { ui.loading = false; ui.adminError = "Couldn't reach the server, so the report wasn't sent. Try again."; renderAdmin(); });
   }
-  else if (act === 'rmtime') { ui.settingsDraft.tourTimes = ui.settingsDraft.tourTimes.filter(t => t !== b.dataset.t); ui.settingsNotice = ''; renderAdmin(); }
+  else if (act === 'rmtime') { settingsEdit().tourTimes = settingsEdit().tourTimes.filter(t => t !== b.dataset.t); ui.settingsNotice = ''; renderAdmin(); }
   else if (act === 'addtime') {
     const v = document.getElementById('s-add').value;
     if (!HM_RE.test(v)) { ui.settingsError = 'Choose a time to add.'; return renderAdmin(); }
-    if (ui.settingsDraft.tourTimes.includes(v)) { ui.settingsError = `${v} is already a tour time.`; return renderAdmin(); }
-    ui.settingsDraft.tourTimes.push(v); ui.settingsError = ''; renderAdmin();
+    if (settingsEdit().tourTimes.includes(v)) { ui.settingsError = `${v} is already a tour time.`; return renderAdmin(); }
+    settingsEdit().tourTimes.push(v); ui.settingsError = ''; renderAdmin();
   }
   else if (act === 'discard') { ui.settingsDraft = null; ui.settingsError = ''; ui.settingsNotice = 'Changes discarded.'; renderAdmin(); }
 });

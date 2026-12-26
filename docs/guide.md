@@ -239,6 +239,21 @@ Each answer follows the six parts from the SOP.
 
 **Why this way.** You can add and check the pictures (open the TV link with `?media=1` added, on your own screen) without guests seeing anything until you switch it on.
 
+### Why did the guide photos switch themselves off?
+**Question.** Why was the photo missing when nobody had switched it off, and why was saving slow?
+
+**One-line answer.** After a save, the Settings form showed the old ticks instead of the new ones, so the next save quietly put the old ones back. Fixed in release 2.0.2.
+
+**Everyday picture.** You hand in a corrected form and get yesterday's copy back to keep working on. Hand that one in and your correction is gone.
+
+**Terms.** A *draft* is the form's own copy of the settings while you edit. A *request* is one trip to Google and back, a few seconds each; saving used to make two trips and now makes one.
+
+**Why this and not the alternative.** The form now makes a draft only when you change something, and sends a switch only if you changed it. Saving on every tick would feel quicker, but a slip of the finger would reach the TV at once.
+
+**What would change the answer.** Google's own reply time is the part we cannot shorten; a different server would be needed for instant saves.
+
+**When no photo shows, by design.** While guests can still join the tour that just left, and while the "Tour full" screen is up. The next guide's photo follows as soon as the join time ends.
+
 ### Do guides need a code?
 **One-line answer.** Not in this build. The simple phone lets a guide tap their name, so the Code column in the Guides tab can be left empty.
 
@@ -369,7 +384,7 @@ Each answer follows the six parts from the SOP.
 
 | Area | State |
 | --- | --- |
-| Release | 2.0.1, 25 December 2026 (live since 2.0.0, the same day). Apps Script deployment version 14. Cache `tour-timer-v26` |
+| Release | 2.0.2, 26 December 2026 (live since 2.0.0, 25 December). Apps Script deployment version 14. Cache `tour-timer-v27` |
 | Brand | Two TV themes: Sun disc (light) and Forest and mustard (dark) |
 | TV and sun | The TV is in use. The theme is switched on the phone to suit the glare |
 | Audio | Parked until a live TV test |

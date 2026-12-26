@@ -302,6 +302,37 @@ async function main() {
       assert.strictEqual(m.layout, 'departed'); assert.ok(m.text.includes(`with ${name}`), m.text); assert.ok(Math.abs(m.size - 1.5) < 0.01, 'size ' + m.size);
       assert.deepStrictEqual(m.out, [], name + ' ' + scheme + ' cut off'); assert.ok(/, in \d/.test(m.text), m.text); assert.strictEqual(m.lines, 1, name + ' runs onto a second row'); assert.strictEqual(m.heading, 'Guided Tours'); } });
 
+  // Settings tab (26 Dec 2026): a save used to refill the form with the old values, so the next save undid the first.
+  const openSettings = async (wait = 3000) => { reset(); addOps('hourly'); flags = { showMedia: false, showPhotos: false };
+    const context = await browser.newContext(), p = await context.newPage(); const calls = [];
+    p.on('request', r => { if (r.method() === 'POST') { const b = JSON.parse(r.postData()); if (b.action === 'admin') calls.push(b); } });
+    await p.route(u => u.pathname === '/api', async r => { await new Promise(f => setTimeout(f, 400)); await r.continue().catch(() => {}); });
+    await p.goto(`${base}/admin.html`); await p.fill('#ad-code', '123456'); await p.click('text=Open admin'); await p.waitForSelector('[data-tab=settings]');
+    await p.waitForTimeout(wait); await p.click('[data-tab=settings]'); await p.waitForSelector('[name=showPhotos]', { timeout: 5000 }); return { context, p, calls }; };
+  const photosBox = p => p.isChecked('[name=showPhotos]');
+  await test('settings: a tick stays ticked while saving and after it, and a later save of something else keeps it', async () => {
+    const { context, p, calls } = await openSettings();
+    try { await p.check('[name=showPhotos]'); calls.length = 0; await p.click('[data-form=settings] .btn.primary');
+      const during = await photosBox(p); await p.waitForTimeout(2500); const after = await photosBox(p);
+      assert.strictEqual(flags.showPhotos, true, 'not saved'); assert.ok(during, 'tick vanished while saving'); assert.ok(after, 'tick vanished after saving, although photos are on');
+      assert.deepStrictEqual(calls.map(c => c.op), ['settings'], 'one save should be one request');
+      assert.ok(/Settings saved/.test(await p.textContent('.notice')));
+      await p.check('[name=showMedia]'); await p.click('[data-form=settings] .btn.primary'); await p.waitForTimeout(2500);
+      assert.deepStrictEqual(flags, { showMedia: true, showPhotos: true }, 'saving something else switched photos off');
+      await p.click('[data-tab=changes]'); await p.waitForTimeout(1200); assert.ok(/TV guide photos on/.test(await p.textContent('#admin')), 'change log is not fresh');
+    } finally { await context.close(); } });
+  await test('settings: opened before the data arrives, ticks survive Refresh, a failed save, and a switch changed on another device', async () => {
+    const { context, p } = await openSettings(0);
+    try { assert.strictEqual(await p.inputValue('[name=email]'), 'tours@example.org', 'form opened with blank settings');
+      await p.check('[name=showMedia]'); await p.fill('[name=send]', '17:30'); await p.click('[data-act=refresh]'); await p.waitForTimeout(1500);
+      assert.ok(await p.isChecked('[name=showMedia]'), 'Refresh lost the tick'); assert.strictEqual(await p.inputValue('[name=send]'), '17:30');
+      flags.showPhotos = true;   // switched on from another device meanwhile
+      await p.route('**/api', r => r.abort()); await p.click('[data-form=settings] .btn.primary'); await p.waitForTimeout(800);
+      assert.ok(await p.isChecked('[name=showMedia]'), 'a failed save lost the tick'); assert.ok(/still here/.test(await p.textContent('.err')));
+      await p.unroute('**/api'); await p.click('[data-form=settings] .btn.primary'); await p.waitForTimeout(2500);
+      assert.deepStrictEqual(flags, { showMedia: true, showPhotos: true }, 'an old form switched photos off');
+    } finally { await context.close(); } });
+
   await browser.close(); server.close();
   console.log(`\n${passed} passed`);
 }
