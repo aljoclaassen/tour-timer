@@ -227,6 +227,21 @@ Each answer follows the six parts from the SOP.
 
 **What would change the answer.** If videos change every week, an upload button on the admin page would be worth building, with the files kept in Google Drive.
 
+### Does media have to be added through Claude, and who can do it when the owner is off?
+**Question.** Must all media go through Claude? Can the admin page not manage it?
+
+**One-line answer.** Pictures, messages and guide photos never needed Claude: anyone with the admin code adds them on the admin page. Only a new video does, because the admin page has no video upload yet.
+
+**Everyday picture.** The noticeboard has pins for photos and notes, so anyone with the key can change those. A film needs a projector, and only the projectionist has been shown how to load it.
+
+**Terms.** *Upload* means sending a file from a phone or computer to the app. The *repo* is the app's own store of files on GitHub, which the website is served from.
+
+**Why it is like this.** Pictures are shrunk to fit in a Google Sheet cell. A video is far too big for a cell, so it goes in the repo, and the admin page cannot write there yet. Going through Claude was the quickest way to get the first video up, not a better way for daily use. What it does add is resizing the video, taking clear stills and testing before guests see it.
+
+**What someone else can do now without Claude.** Add, order, date, hide or delete pictures and messages; change guide photos; switch the whole media panel, video included, on or off (admin page, Settings).
+
+**What would change the answer.** A video upload on the admin page: the app checks the file, takes the stills itself and stores it in the repo, with the same dates and show or hide choice that pictures have.
+
 ### Why can a video play on a laptop but not on the TV?
 **Question.** The same link played the video on a laptop, but the TV's media slot did not. Why?
 
