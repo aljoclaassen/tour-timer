@@ -2,6 +2,13 @@
 
 Newest first. Versions follow SemVer. Each entry records the live Apps Script deployment version.
 
+## [2.1.0] - 2026-12-26
+Pages only. Apps Script stays on version 14. Service worker cache: tour-timer-v28.
+- **The TV's media slot can play short videos.** Files go in `assets/media/` and are listed in `config.js` (`tvVideos`, empty for now, so nothing changes on the TV yet). Each video plays in full without sound, then the picture slides take their turns; one video on its own repeats.
+- The whole picture always shows, large or small. The video rests while the timer has the whole screen and starts from the beginning afterwards.
+- The TV downloads a video once and keeps its own copy, which survives releases and a lost signal. A broken or missing video is skipped and tried again after 5 minutes.
+- New `tests/video.test.js` (8 checks, dummy clips).
+
 ## [2.0.2] - 2026-12-26
 Pages only. Apps Script stays on version 14. Service worker cache: tour-timer-v27.
 - Fixed: after saving on the admin Settings tab, the form refilled with the old values. "Show guide photos" looked unticked although it was on, and the next save of any setting then switched photos off. The form now keeps what was ticked while saving, after saving, after Refresh and after a failed save.

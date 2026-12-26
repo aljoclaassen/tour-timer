@@ -210,6 +210,21 @@ Each answer follows the six parts from the SOP.
 
 **What would change the answer.** If slides need to be sharp or there are many of them, the pictures would move to Google Drive or to the repo (ADR 0002).
 
+### Can the TV play videos?
+**Question.** Can the media slot show a short video as well as pictures, and how does it fit around the timer?
+
+**One-line answer.** Yes, since release 2.1.0: each video plays in full without sound, then the pictures take their turns, then round again.
+
+**Everyday picture.** The advert screen at an airport gate: it runs its loop while people wait, and gives way when boarding is called.
+
+**Terms.** *H.264* is the most widely supported way of packing video into a file. A *loop* starts again by itself. The TV's *own copy* is the video saved in its browser, so it is downloaded once and keeps playing without signal.
+
+**When guests see it.** Large when the next tour is more than 15 minutes away and on "Tour full"; small in the last 15 minutes; hidden in the last 5 minutes and while guests can still join a tour. The timer always comes first.
+
+**Why this and not the alternative.** Pictures live in a Google Sheet cell, which is far too small for a video. Files in the repo are free, quick and work with what is there. YouTube or Drive would need signal all day and can show their own buttons or adverts.
+
+**What would change the answer.** If videos change every week, an upload button on the admin page would be worth building, with the files kept in Google Drive.
+
 ### What shows in the strip at the bottom of the TV?
 **Question.** What is the black strip, and what puts words in it?
 
@@ -384,7 +399,7 @@ Each answer follows the six parts from the SOP.
 
 | Area | State |
 | --- | --- |
-| Release | 2.0.2, 26 December 2026 (live since 2.0.0, 25 December). Apps Script deployment version 14. Cache `tour-timer-v27` |
+| Release | 2.1.0, 26 December 2026 (live since 2.0.0, 25 December). Apps Script deployment version 14. Cache `tour-timer-v28` |
 | Brand | Two TV themes: Sun disc (light) and Forest and mustard (dark) |
 | TV and sun | The TV is in use. The theme is switched on the phone to suit the glare |
 | Audio | Parked until a live TV test |

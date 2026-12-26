@@ -8,6 +8,7 @@ Object.assign(CONFIG, {
   // TV
   tvHeading: 'Guided Tours',
   approachMin: 15,            // the TV enlarges the timer and shrinks the media this long before a tour
+  tvVideos: [],               // short videos for the media slot, in order, such as 'assets/media/christmas-lunch.mp4'. A changed video needs a new file name
   slideSec: 8,                // each media slide shows this long
   tvScheme: 'sun',            // TV theme until one is chosen on the phone: 'sun' (Sun disc) or 'forest' (Forest and mustard)
   tvBanners: {                // the bottom strip of the TV, for each tour choice on the phone

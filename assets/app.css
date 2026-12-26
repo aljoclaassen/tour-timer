@@ -394,3 +394,9 @@ input[aria-invalid="true"] { border-color: var(--danger); outline: 2px solid var
 /* Just after a tour leaves: the "Next tour ... with ..." line. 3.6 keeps it on one row, even with a long guide name (2.4 was too small, 4.8 too wide). */
 .tv .tv-main .tv-nextline { font-size: 3.6cqw; line-height: 1.15; }
 .tv-keep { white-space: nowrap; }   /* "in 54:00" moves to the next line together, never split */
+/* TV: short videos. The whole picture always shows: nothing is cut off, and the space around it takes the TV's own background. */
+.tv-slide.tv-vid { border: 0; padding: 0; background: transparent; display: block; }
+.tv-slide.tv-vid::before, .tv-slide.tv-vid::after { content: none; }
+.tv-vid video { width: 100%; height: 100%; object-fit: contain; display: block; }
+.tv-slide.tv-vid[hidden], .tv-vid-pic[hidden] { display: none; }
+.tv-vid-pic { height: 100%; }

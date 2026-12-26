@@ -60,6 +60,7 @@ With two phones and the TV, using the sample guide codes in the Guides tab:
 - [ ] Add the simple phone to the home screen; the icon opens it full screen without asking for the key.
 - [ ] Simple phone: open More, "Already left?", enter a time 10 minutes ago, tap Start at this time: the TV says it left at that time and you can still join.
 - [ ] Simple phone: start a tour, tap Undo start: it waits again at its time with the same guide. Tap Cancel the tour: the time is free and no name is selected. The change log shows both.
+- [ ] TV: open the TV link with `?media=1` added. Each video plays smoothly, without sound, and starts again; the timer stays correct beside it.
 - [ ] Leave the start phone idle for 2 minutes: it signs out.
 - [ ] Note the TV's mobile data use for a full day.
 

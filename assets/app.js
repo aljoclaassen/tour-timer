@@ -108,16 +108,89 @@ function tvLayout(st, t) {
   return 'idle';
 }
 
-function renderTVMedia() {
+// ---------- TV: short videos in the media slot ----------
+// The files are listed in config.js (tvVideos) and live in assets/media/. Each plays once, in full and without sound, then the
+// picture slides take their turns, then round again. One video on its own simply repeats.
+// The TV keeps its own copy (cache "tt-media"), so a video is downloaded once and still plays without signal.
+const VIDEO_STORE = 'tt-media', VIDEO_STALL_MS = 15000, VIDEO_RETRY_MS = 5 * MIN;
+const tvVid = { el: null, i: 0, since: 0, file: '', urls: {}, loading: {}, failed: {}, pos: -1, movedAt: 0, on: false, sig: '' };
+const videoList = () => (CONFIG.tvVideos || []).filter(f => typeof f === 'string' && f);
+async function videoUrl(file) {
+  let store = null, res = null;
+  try { store = await caches.open(VIDEO_STORE); res = await store.match(file); } catch (e) { /* this browser keeps no copies: use the network */ }
+  if (!res) {
+    res = await fetch(file);
+    if (!res.ok) throw new Error('video not found');
+    if (store) {
+      try {
+        await store.put(file, res.clone());
+        const keep = videoList().map(f => new URL(f, location.href).href);
+        for (const k of await store.keys()) if (!keep.includes(k.url)) await store.delete(k);   // drop videos no longer in the list
+      } catch (e) { /* storage full: it still plays this time */ }
+    }
+  }
+  return URL.createObjectURL(await res.blob());
+}
+function videoReady(file) {
+  if (tvVid.urls[file]) return true;
+  if (tvVid.failed[file] && Date.now() - tvVid.failed[file] < VIDEO_RETRY_MS) return false;
+  if (!tvVid.loading[file]) {
+    tvVid.loading[file] = true;
+    videoUrl(file).then(u => { tvVid.urls[file] = u; delete tvVid.failed[file]; }).catch(() => { tvVid.failed[file] = Date.now(); }).then(() => { tvVid.loading[file] = false; });
+  }
+  return false;
+}
+function videoFail(file) { tvVid.failed[file] = Date.now(); if (tvVid.urls[file]) URL.revokeObjectURL(tvVid.urls[file]); delete tvVid.urls[file]; tvVid.file = ''; }
+function videoNext() { tvVid.i += 1; tvVid.since = Date.now(); tvVid.file = ''; }
+// Runs once a second with the rest of the TV. Returns true when it is looking after the slot, false to leave it to the slides.
+function renderTVVideo(layout) {
+  const el = document.getElementById('tv-media');
+  if (!videoList().length) return false;
+  if (!tvShows('showMedia')) { if (tvVid.el) tvVid.el.pause(); tvVid.on = false; return true; }   // switched off: nothing is downloaded
+  const ready = videoList().filter(videoReady);
+  if (layout === 'call' || layout === 'departed') { if (tvVid.el) tvVid.el.pause(); tvVid.on = false; return true; }   // the timer has the whole screen
+  if (!ready.length) { if (tvVid.el) { tvVid.el.pause(); tvVid.el.remove(); tvVid.el = null; tvLast.slide = -1; } tvVid.sig = ''; return false; }
+  const items = [...ready.map(f => ({ video: f })), ...tvSlides], sig = `${ready.join()}|${tvMediaV}|${tvSlides.length}`;
+  if (sig !== tvVid.sig) { tvVid.sig = sig; tvVid.i = -1; videoNext(); tvLast.slide = -1; }
+  if (!tvVid.on) { tvVid.on = true; tvVid.file = ''; tvVid.since = Date.now(); }   // back on screen: start this item from its beginning
+  if (!items[tvVid.i % items.length].video && Date.now() - tvVid.since >= CONFIG.slideSec * 1000) videoNext();
+  const n = tvVid.i % items.length, it = items[n];
+  if (!tvVid.el) {
+    el.innerHTML = '<div class="tv-slide tv-vid"></div><div class="tv-vid-pic"></div>';
+    const v = tvVid.el = document.createElement('video');
+    v.muted = true; v.defaultMuted = true; v.playsInline = true; v.preload = 'auto';   // browsers only let silent videos start by themselves
+    v.setAttribute('muted', ''); v.setAttribute('playsinline', '');
+    v.addEventListener('ended', () => { videoNext(); renderTV(); });
+    v.addEventListener('error', () => { if (tvVid.file) videoFail(tvVid.file); });
+    el.firstChild.appendChild(v); tvLast.slide = -1;
+  }
+  const v = tvVid.el, box = el.firstChild, pic = el.lastChild;
+  box.hidden = !it.video; pic.hidden = !!it.video;
+  if (it.video) {
+    if (tvVid.file !== it.video) {
+      tvVid.file = it.video; tvVid.pos = -1; tvVid.movedAt = Date.now(); v.loop = items.length === 1;
+      if (v.src !== tvVid.urls[it.video]) v.src = tvVid.urls[it.video]; else v.currentTime = 0;
+    }
+    if (v.paused) { const p = v.play(); if (p && p.catch) p.catch(() => { /* tried again next second */ }); }
+    if (v.currentTime !== tvVid.pos) { tvVid.pos = v.currentTime; tvVid.movedAt = Date.now(); }
+    else if (Date.now() - tvVid.movedAt > VIDEO_STALL_MS) videoFail(it.video);   // stuck: carry on with the rest and try again later
+  } else {
+    if (!v.paused) v.pause();
+    const key = `${sig}:${n}`;
+    if (key !== tvLast.slide) { tvLast.slide = key; pic.innerHTML = slideHtml(it, items.length, n); }
+  }
+  return true;
+}
+const slideHtml = (s, n, i) => `<div class="tv-slide tv-pic tv-fade" style="background-image:url('${s.img}')" role="img" aria-label="${esc(s.caption || 'Picture')}">
+        ${s.caption ? `<p class="tv-caption">${esc(s.caption)}</p>` : ''}
+        ${n > 1 ? `<div class="tv-dots" aria-hidden="true">${Array.from({ length: n }, (_, j) => `<span${j === i ? ' class="on"' : ''}></span>`).join('')}</div>` : ''}</div>`;
+
+function renderTVMedia(layout) {
+  if (renderTVVideo(layout)) return;
   const slides = tvSlides, i = rotation(slides.length, CONFIG.slideSec), key = `${tvMediaV}:${slides.length}:${i}`;
   if (key === tvLast.slide) return;
   tvLast.slide = key;
-  const el = document.getElementById('tv-media');
-  el.innerHTML = slides.length
-    ? `<div class="tv-slide tv-pic tv-fade" style="background-image:url('${slides[i].img}')" role="img" aria-label="${esc(slides[i].caption || 'Picture')}">
-        ${slides[i].caption ? `<p class="tv-caption">${esc(slides[i].caption)}</p>` : ''}
-        ${slides.length > 1 ? `<div class="tv-dots" aria-hidden="true">${slides.map((_, j) => `<span${j === i ? ' class="on"' : ''}></span>`).join('')}</div>` : ''}</div>`
-    : `<div class="tv-slide tv-empty"></div>`;
+  document.getElementById('tv-media').innerHTML = slides.length ? slideHtml(slides[i], slides.length, i) : '<div class="tv-slide tv-empty"></div>';
 }
 
 function renderTicker(st) {
@@ -189,7 +262,7 @@ function renderTV() {
   document.getElementById('tv-main').innerHTML = main + extra;
   tv.toggleAttribute('data-guide', main.includes('class="tv-guide"'));
   document.getElementById('tv-media').setAttribute('aria-hidden', layout === 'call' || layout === 'departed' || layout === 'full');
-  renderTVMedia(); renderTicker(st);
+  renderTVMedia(layout); renderTicker(st);
 }
 
 // The TV asks the server for today's tours. Between answers, and without signal, it keeps counting down from the last answer.

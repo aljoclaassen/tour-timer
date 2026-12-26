@@ -31,3 +31,4 @@ Small decisions, one line each. Costly-to-reverse decisions get a full ADR in th
 | 2026-12-25 | Only two TV themes: Sun disc (light) and Forest and mustard (dark); no separate light, dark or bright choice | Owner tested all six on the TV; these two suit the glare at different times of day |
 | 2026-12-25 | Release 2.0.0 recorded as the live version, on the same Sheet, links and personal accounts | Real guides already use it; owner confirmed approvals on 19 December and go-live on 25 December |
 | 2026-12-26 | Settings form edits a draft made on the first change and sends a TV switch only if it was changed | The old form refilled with stale values after a save, and the next save switched guide photos off |
+| 2026-12-26 | Videos for the TV live in the repo (`assets/media/`) and are listed in `config.js`; the TV keeps its own copy | Media becomes a usual thing on the TV; a Sheet cell cannot hold a video, and a streamed one would need signal all day |
