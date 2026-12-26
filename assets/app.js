@@ -118,11 +118,23 @@ function tvLayout(st, t) {
 //   direct  straight from the site, for TVs that cannot play a saved copy
 //   none    the TV cannot play it at all: still pictures from the video (stills in config.js) take its place
 // The stills also fill the slot while a video is downloading or has not started yet, so it is never empty.
-const VIDEO_STORE = 'tt-media', VIDEO_STALL_MS = 12000, VIDEO_RETRY_MS = 5 * MIN, STILL_MS = 4000;
+const VIDEO_STORE = 'tt-media', VIDEO_STALL_MS = 12000, VIDEO_RETRY_MS = MIN, STILL_MS = 4000;
 const tvVid = { el: null, i: 0, since: 0, file: '', src: '', urls: {}, loading: {}, failed: {}, mode: {}, good: {}, pos: -1, movedAt: 0, moving: false, on: false, sig: '', note: '' };
 // An entry is a file name, or { file, stills, from, until } with dates (both days included), so an offer stops showing by itself when it ends.
 const videoList = (day = dayKey(now())) => (CONFIG.tvVideos || []).map(v => typeof v === 'string' ? { file: v } : v || {})
   .filter(v => v.file && (!v.from || v.from <= day) && (!v.until || v.until >= day));
+// Videos added on the admin page come with the slides, in the same order. A new one can take a few minutes to reach the site.
+const sheetVideo = s => ({ file: s.video, stills: s.stills || [] });
+const videoFiles = () => [...videoList(), ...tvSlides.filter(s => s.video).map(sheetVideo)];
+// Stills are used only once they have really loaded, so a file that is not on the site yet never leaves a gap.
+const stillOk = {};
+function stillsReady(list) {
+  return (list || []).map(u => {
+    const k = stillOk[u] || (stillOk[u] = { url: '', at: 0 });
+    if (!k.url && Date.now() - k.at > VIDEO_RETRY_MS) { const img = new Image(), src = k.at ? `${u}?r=${Date.now()}` : u; k.at = Date.now(); img.onload = () => { k.url = src; }; img.src = src; }
+    return k.url;
+  }).filter(Boolean);
+}
 async function videoCopy(file) {
   let store = null, res = null;
   try { store = await caches.open(VIDEO_STORE); res = await store.match(file); } catch (e) { /* this browser keeps no copies: use the network */ }
@@ -132,7 +144,7 @@ async function videoCopy(file) {
     if (store) {
       try {
         await store.put(file, res.clone());
-        const keep = videoList().map(v => new URL(v.file, location.href).href);
+        const keep = videoFiles().map(v => new URL(v.file, location.href).href);
         for (const k of await store.keys()) if (!keep.includes(k.url)) await store.delete(k);   // drop videos no longer in the list
       } catch (e) { /* storage full: it still plays this time */ }
     }
@@ -168,13 +180,14 @@ function videoRest() { if (tvVid.el) tvVid.el.pause(); tvVid.on = false; }
 function videoGone() { if (tvVid.el) { tvVid.el.pause(); tvVid.el.remove(); tvVid.el = null; tvLast.slide = -1; } tvVid.sig = ''; tvVid.src = ''; return false; }
 // Runs once a second with the rest of the TV. Returns true when it is looking after the slot, false to leave it to the slides.
 function renderTVVideo(layout) {
-  const el = document.getElementById('tv-media'), list = videoList();
+  const el = document.getElementById('tv-media'), list = videoFiles();
   if (!list.length) return videoGone();
   if (!tvShows('showMedia')) { videoRest(); return true; }   // switched off: nothing is downloaded
-  const ready = list.filter(v => videoSrc(v.file) || (v.stills || []).length);
+  const ready = new Map(list.map(v => [v.file, { file: v.file, stills: stillsReady(v.stills), src: videoSrc(v.file) }]).filter(([, v]) => v.src || v.stills.length));
   if (layout === 'call' || layout === 'departed') { videoRest(); return true; }   // the timer has the whole screen
-  if (!ready.length) return videoGone();
-  const items = [...ready.map(v => ({ video: v })), ...tvSlides], sig = `${ready.map(v => v.file).join()}|${tvMediaV}|${tvSlides.length}`, t = Date.now();
+  if (!ready.size) return videoGone();
+  const items = [...videoList().map(v => ({ video: ready.get(v.file) })), ...tvSlides.map(x => x.video ? { video: ready.get(x.video) } : x)].filter(x => x.video || x.img);
+  const sig = `${[...ready.keys()].join()}|${tvMediaV}|${items.length}`, t = Date.now();
   if (sig !== tvVid.sig) { tvVid.sig = sig; tvVid.i = -1; videoNext(); tvLast.slide = -1; }
   if (!tvVid.on) { tvVid.on = true; tvVid.file = ''; tvVid.since = t; }   // back on screen: start this item from its beginning
   if (!items[tvVid.i % items.length].video && t - tvVid.since >= CONFIG.slideSec * 1000) videoNext();
@@ -221,7 +234,7 @@ function renderTVCheck(layout) {
   let el = document.getElementById('tv-check');
   if (!el) { el = document.createElement('pre'); el.id = 'tv-check'; document.body.appendChild(el); }
   const v = tvVid.el, f = tvVid.file, t = document.createElement('video');
-  el.textContent = [`Release ${saved.get('tt:release', 'not read yet')}`, `Media panel ${tvShows('showMedia') ? 'on' : 'off'}, screen ${layout}`, `Videos due today ${videoList().length}`,
+  el.textContent = [`Release ${saved.get('tt:release', 'not read yet')}`, `Media panel ${tvShows('showMedia') ? 'on' : 'off'}, screen ${layout}`, `Videos due today ${videoFiles().length}`,
     `Way ${f ? videoMode(f) : 'none yet'}, copy ${f && tvVid.urls[f] ? 'saved' : tvVid.loading[f] ? 'downloading' : 'no'}`, v ? `Player ready ${v.readyState}, network ${v.networkState}, at ${v.currentTime.toFixed(1)} s, ${v.paused ? 'paused' : 'playing'}, ${v.videoWidth} x ${v.videoHeight}` : 'Player not started',
     `Last problem ${tvVid.note || 'none'}`, `H.264 "${t.canPlayType ? t.canPlayType('video/mp4; codecs="avc1.4D401F"') : 'no video'}"`, `Screen ${innerWidth} x ${innerHeight}`, navigator.userAgent].join('\n');
 }
@@ -231,12 +244,19 @@ const slideHtml = (s, n, i) => `<div class="tv-slide tv-pic tv-fade" style="back
 
 function renderTVMedia(layout) {
   if (renderTVVideo(layout)) return;
-  const slides = tvSlides, i = rotation(slides.length, CONFIG.slideSec), key = `${tvMediaV}:${slides.length}:${i}`;
+  const slides = tvSlides.filter(x => x.img), i = rotation(slides.length, CONFIG.slideSec), key = `${tvMediaV}:${slides.length}:${i}`;
   if (key === tvLast.slide) return;
   tvLast.slide = key;
   document.getElementById('tv-media').innerHTML = slides.length ? slideHtml(slides[i], slides.length, i) : '<div class="tv-slide tv-empty"></div>';
 }
 
+// Makes a strip message that is too long for one row just small enough to fit. Measured on this TV, because TVs use different fonts.
+function fitTicker() {
+  const el = document.getElementById('tv-ticker'); if (!el) return;
+  el.style.setProperty('--fit', 1);
+  for (let i = 0, fit = 1; i < 4 && el.scrollWidth > el.clientWidth && el.clientWidth && fit > 0.5; i++) { fit = Math.max(0.5, fit * el.clientWidth / el.scrollWidth * 0.99); el.style.setProperty('--fit', fit.toFixed(3)); }
+}
+if (PAGE === 'tv') { window.addEventListener('resize', fitTicker); if (document.fonts && document.fonts.ready) document.fonts.ready.then(fitTicker); }
 function renderTicker(st) {
   // The day's message takes over the strip while there is one; otherwise it shows the banner for the pattern chosen on the phone.
   const pat = currentPattern(server, st.date);
@@ -251,6 +271,7 @@ function renderTicker(st) {
   tvLast.tick = i; tvLast.ticker = text;
   const el = document.getElementById('tv-ticker');
   el.textContent = text;
+  fitTicker();
   el.classList.remove('tv-fade'); void el.offsetWidth; el.classList.add('tv-fade');
 }
 
@@ -943,62 +964,127 @@ function mediaHtml() {
   if (!m) return `<div class="card"><p class="muted">${ui.mediaError ? esc(ui.mediaError) : 'Loading'}</p><button class="btn" data-act="mediaload">Load</button></div>`;
   const d = ui.mediaDraft, today = dayKey(now());
   const circle = g => g.img ? `<img class="ad-circle" src="${g.img}" alt="">` : `<span class="ad-circle ad-initial" aria-hidden="true">${esc(g.name.charAt(0).toUpperCase())}</span>`;
+  const sw = (key, label) => `<div class="ad-row"><span class="ad-grow"><strong>${label}</strong><br><span class="muted small">${m.tv[key] ? 'On' : 'Off'}</span></span><button class="btn small" data-act="tvswitch" data-key="${key}" aria-pressed="${!!m.tv[key]}"${ui.loading ? ' disabled' : ''}>Switch ${m.tv[key] ? 'off' : 'on'}</button></div>`;
   return `<div class="stack">
+    ${m.tv ? `<div class="card stack"><h3>On the TV now</h3>${sw('showMedia', 'Media panel (pictures and videos)')}${sw('showPhotos', 'Guide photos')}</div>` : ''}
     <div class="card stack"><h3>Guide photos</h3>
       <p class="hint">Shown on the TV as soon as the last tour's join time is over, until the guide's own tour starts. A guide with no photo shows a coloured circle with their first letter. Each guide must know their photo will be public.</p>
       ${m.guides.filter(g => g.active).map(g => `<div class="ad-row">${circle(g)}<span class="ad-grow"><strong>${esc(g.name)}</strong></span>
         <label class="btn small" for="ph-${esc(g.id)}">${g.img ? 'Change photo' : 'Add photo'}</label><input class="ad-file" type="file" accept="image/*" id="ph-${esc(g.id)}" data-photo="${esc(g.id)}">
         ${g.img ? `<button class="btn small" data-act="photodel" data-id="${esc(g.id)}">Remove</button>` : ''}</div>`).join('') || '<p class="muted">No guides yet. Add them in the Guides tab of the Sheet.</p>'}
     </div>
-    <div class="card stack"><h3>TV messages and slides</h3>
+    <div class="card stack"><h3>TV messages, pictures and videos</h3>
       <p class="hint">A message with no picture goes in the strip at the bottom of the TV. The strip takes turns: the tour line, then "${esc(TV_BANNERS.always)}", then your messages in order. A message set to "Show instead of the tour line" stands in for it while it is showing. A picture goes in the media panel, with the message as its caption.</p>
-      ${m.items.length ? m.items.map(it => `<div class="ad-row">${it.img ? `<img class="ad-thumb" src="${it.img}" alt="">` : '<span class="ad-thumb ad-text" aria-hidden="true">Aa</span>'}
-        <span class="ad-grow">${esc(it.message) || '<em>Picture only</em>'}<br><span class="muted small">${it.img ? 'Slide' : it.replace ? 'Message, instead of the tour line' : 'Message, takes turns'} · ${it.show ? 'Showing' : 'Hidden'}${it.from || it.until ? ` · ${esc(it.from || 'any day')} to ${esc(it.until || 'any day')}` : ''} · order ${it.order}</span></span>
+      ${m.items.length ? m.items.map(it => `<div class="ad-row">${it.img || (it.stills || [])[0] ? `<img class="ad-thumb" src="${esc(it.img || it.stills[0])}" alt="">` : '<span class="ad-thumb ad-text" aria-hidden="true">Aa</span>'}
+        <span class="ad-grow">${esc(it.message) || '<em>Picture only</em>'}<br><span class="muted small">${it.video ? 'Video' : it.img ? 'Picture' : it.replace ? 'Message, instead of the tour line' : 'Message, takes turns'} · ${it.show ? 'Showing' : 'Hidden'}${it.from || it.until ? ` · ${esc(it.from || 'any day')} to ${esc(it.until || 'any day')}` : ''} · order ${it.order}</span></span>
         <button class="btn small" data-act="mediaedit" data-row="${it.row}">Change</button><button class="btn small" data-act="mediadel" data-row="${it.row}">Delete</button></div>`).join('') : '<p class="muted">Nothing added yet.</p>'}
       ${d ? `<form class="stack" data-form="mediaitem" novalidate>
-        <h4>${d.row ? 'Change this item' : 'Add a message or slide'}</h4>
-        <div class="field"><label for="m-msg">Message or caption (up to 120 characters)</label><input id="m-msg" name="message" maxlength="120" value="${esc(d.message)}"></div>
-        <div class="field"><label for="m-img">Picture (optional)</label>
+        <h4>${d.row ? 'Change this item' : d.kind === 'video' ? 'Add a video' : 'Add a message or picture'}</h4>
+        ${d.kind === 'video' ? videoFieldHtml(d) : ''}
+        <div class="field"><label for="m-msg">${d.kind === 'video' ? 'Name (for this list only, not shown on the TV)' : 'Message or caption (up to 120 characters)'}</label><input id="m-msg" name="message" maxlength="120" value="${esc(d.message)}"></div>
+        ${d.kind === 'video' ? '' : `<div class="field"><label for="m-img">Picture (optional)</label>
           ${d.preview || d.existing ? `<img class="ad-preview" src="${d.preview || d.existing}" alt="Picture chosen">` : ''}
           <input type="file" accept="image/*" id="m-img" data-slide>
-          ${d.row && (d.existing || d.preview) ? `<button type="button" class="btn small" data-act="mediaclearimg">Remove the picture</button>` : ''}</div>
+          ${d.row && (d.existing || d.preview) ? `<button type="button" class="btn small" data-act="mediaclearimg">Remove the picture</button>` : ''}</div>`}
         <div class="grid2">
           <div class="field"><label for="m-from">Show from (optional)</label><input id="m-from" name="from" type="date" value="${esc(d.from)}"></div>
           <div class="field"><label for="m-until">Show until (optional)</label><input id="m-until" name="until" type="date" min="${today}" value="${esc(d.until)}"></div>
           <div class="field"><label for="m-order">Order (1 shows first)</label><input id="m-order" name="order" type="number" min="1" max="99" inputmode="numeric" value="${esc(String(d.order))}"></div>
-          <div class="field"><label for="m-strip">In the strip (messages without a picture)</label><select id="m-strip" name="strip">
-            <option value="rotate"${d.replace ? '' : ' selected'}>Take turns after the tour line</option><option value="replace"${d.replace ? ' selected' : ''}>Show instead of the tour line</option></select></div>
+          ${d.kind === 'video' ? '' : `<div class="field"><label for="m-strip">In the strip (messages without a picture)</label><select id="m-strip" name="strip">
+            <option value="rotate"${d.replace ? '' : ' selected'}>Take turns after the tour line</option><option value="replace"${d.replace ? ' selected' : ''}>Show instead of the tour line</option></select></div>`}
           <div class="field"><label for="m-show">Showing</label><select id="m-show" name="show"><option value="Yes"${d.show ? ' selected' : ''}>Yes</option><option value="No"${d.show ? '' : ' selected'}>Hidden</option></select></div>
         </div>
         <p class="err" role="alert">${esc(ui.mediaError)}</p>
-        <div class="row-flex"><button class="btn primary"${ui.loading ? ' disabled' : ''}>${ui.loading ? 'Saving' : 'Save'}</button><button type="button" class="btn" data-act="mediacancel">Cancel</button></div></form>`
-      : `<div><button class="btn primary" data-act="mediaadd">Add a message or slide</button></div>${ui.mediaError ? `<p class="err" role="alert">${esc(ui.mediaError)}</p>` : ''}`}
+        <div class="row-flex"><button class="btn primary"${ui.loading ? ' disabled' : ''}>${ui.loading ? (d.kind === 'video' && !d.row ? 'Uploading, this can take 2 minutes' : 'Saving') : 'Save'}</button><button type="button" class="btn" data-act="mediacancel"${ui.loading ? ' disabled' : ''}>Cancel</button></div></form>`
+      : `<div class="row-flex"><button class="btn primary" data-act="mediaadd">Add a message or picture</button>${m.canVideo ? '<button class="btn primary" data-act="videoadd">Add a video</button>' : ''}</div>${m.canVideo === false ? '<p class="hint">Videos cannot be added here yet. In the Sheet, use the Tour Timer menu, Connect video upload.</p>' : ''}${ui.mediaError ? `<p class="err" role="alert">${esc(ui.mediaError)}</p>` : ''}`}
       ${ui.mediaNotice ? `<p class="notice">${esc(ui.mediaNotice)}</p>` : ''}
     </div></div>`;
 }
+function videoFieldHtml(d) {
+  if (d.row) return `<img class="ad-preview" src="${esc(d.still)}" alt="From the video"><p class="hint">To change the video itself, add the new one and delete this one.</p>`;
+  return `<ul class="hint"><li>MP4 file, H.264, up to 10 MB and 60 seconds. It plays without sound.</li><li>Best size: 1280 x 790. Widescreen (1280 x 720) also works.</li><li><strong>The video is saved on a public website.</strong> Use only what anyone may see.</li></ul>
+    <div class="field"><label for="m-video">Video</label><input type="file" accept="video/mp4" id="m-video" data-video${ui.loading || d.checking ? ' disabled' : ''}></div>
+    ${d.checking ? '<p class="notice" role="status">Checking the video and taking still pictures from it. This takes a few seconds.</p>' : ''}
+    ${d.video ? `<div><div class="row-flex">${d.video.stills.map(x => `<img class="ad-thumb" src="${x}" alt="">`).join('')}</div><p class="hint">${esc(d.video.name)}: ${Math.round(d.video.sec)} seconds, ${d.video.w} x ${d.video.h}, ${(d.video.size / 1048576).toFixed(1)} MB. These stills show if the TV cannot play the video.</p></div>` : ''}`;
+}
+// ---- checking a video in the browser before anything is sent ----
+const VIDEO_LIMITS = { mb: 10, sec: 60, w: 1920, h: 1200, stills: 6 };
+// Reads how the video is packed. TVs are only sure to play H.264, which the file calls avc1.
+function videoCodec(bytes) {
+  const at4 = i => String.fromCharCode(bytes[i], bytes[i + 1], bytes[i + 2], bytes[i + 3]);
+  if (at4(4) !== 'ftyp') return '';
+  for (let i = 8; i < bytes.length - 20; i++) if (bytes[i] === 115 && at4(i) === 'stsd') { const c = at4(i + 16); if (/^(avc1|avc3|hvc1|hev1|av01|vp09|mp4v|dvh1)$/.test(c)) return c; }
+  return 'unknown';
+}
+const videoSeek = (v, t) => new Promise((ok, no) => { const timer = setTimeout(() => no(new Error('This video could not be read. Export it again as an MP4 (H.264).')), 8000); v.onseeked = () => { clearTimeout(timer); ok(); }; v.currentTime = t; });
+// One still from each part of the video, at the calmest of three moments, so it does not catch the picture mid-movement.
+async function videoStills(v) {
+  const small = document.createElement('canvas'); small.width = 64; small.height = 40; const sx = small.getContext('2d', { willReadFrequently: true });
+  const look = async t => { await videoSeek(v, t); sx.drawImage(v, 0, 0, 64, 40); return sx.getImageData(0, 0, 64, 40).data; };
+  const big = document.createElement('canvas'), k = Math.min(1, 1024 / v.videoWidth); big.width = Math.round(v.videoWidth * k); big.height = Math.round(v.videoHeight * k);
+  const n = Math.max(1, Math.min(VIDEO_LIMITS.stills, Math.floor(v.duration))), part = v.duration / n, out = [];
+  for (let i = 0; i < n; i++) {
+    let best = null;
+    for (const f of [0.35, 0.6, 0.85]) {
+      const t = (i + f) * part, a = await look(t), b = await look(Math.min(v.duration - 0.05, t + 0.2)); let d = 0;
+      for (let p = 0; p < a.length; p += 4) d += Math.abs(a[p] - b[p]) + Math.abs(a[p + 1] - b[p + 1]) + Math.abs(a[p + 2] - b[p + 2]);
+      if (!best || d < best.d) best = { t, d };
+    }
+    await videoSeek(v, best.t); big.getContext('2d').drawImage(v, 0, 0, big.width, big.height);
+    let url = ''; for (const q of [0.82, 0.7, 0.55, 0.4]) { url = big.toDataURL('image/jpeg', q); if (url.length < 380000) break; }
+    out.push(url);
+  }
+  return out;
+}
+async function checkVideo(file) {
+  if (file.size > VIDEO_LIMITS.mb * 1048576) throw new Error(`That video is ${(file.size / 1048576).toFixed(1)} MB. Keep it under ${VIDEO_LIMITS.mb} MB: export it at 1280 x 790, or make it shorter.`);
+  const codec = videoCodec(new Uint8Array(await file.arrayBuffer()));
+  if (!codec) throw new Error('That file is not an MP4 video. Export it as MP4 (H.264).');
+  if (!/^avc/.test(codec)) throw new Error('That MP4 is not packed as H.264, so the TV may not play it. Export it again and choose H.264.');
+  const url = URL.createObjectURL(file), v = document.createElement('video'); v.muted = true; v.playsInline = true; v.preload = 'auto';
+  try {
+    await new Promise((ok, no) => { const timer = setTimeout(() => no(new Error('This video could not be opened. Export it again as an MP4 (H.264).')), 15000);
+      v.onloadeddata = () => { clearTimeout(timer); ok(); }; v.onerror = () => { clearTimeout(timer); no(new Error('This browser cannot play that video, so the TV may not either. Export it again as an MP4 (H.264).')); }; v.src = url; });
+    if (!v.videoWidth) throw new Error('That file has no picture in it, only sound.');
+    if (v.duration > VIDEO_LIMITS.sec + 0.5) throw new Error(`That video is ${Math.round(v.duration)} seconds long. Keep it to ${VIDEO_LIMITS.sec} seconds.`);
+    if (v.videoWidth > VIDEO_LIMITS.w || v.videoHeight > VIDEO_LIMITS.h) throw new Error(`That video is ${v.videoWidth} x ${v.videoHeight}, which is more than the TV needs. Export it at 1280 x 790.`);
+    return { file, name: file.name, size: file.size, sec: v.duration, w: v.videoWidth, h: v.videoHeight, stills: await videoStills(v) };
+  } finally { v.removeAttribute('src'); URL.revokeObjectURL(url); }
+}
+const fileBase64 = file => new Promise((ok, no) => { const r = new FileReader(); r.onload = () => ok(String(r.result).split(',')[1]); r.onerror = () => no(new Error('The video could not be read from this device.')); r.readAsDataURL(file); });
+// Keeps what was typed when the form is redrawn (after a check, a failed save).
+function mediaKeep() { const d = ui.mediaDraft, f = document.querySelector('[data-form="mediaitem"]'); if (!d || !f) return; const v = Object.fromEntries(new FormData(f)); Object.assign(d, { message: v.message || '', from: v.from || '', until: v.until || '', order: v.order, show: v.show !== 'No' }); if (v.strip) d.replace = v.strip === 'replace'; }
 async function mediaLoad() {
   try {
     const r = await adminCall({ op: 'mediaList' });
     if (!r.ok) { ui.mediaError = r.error; return renderAdmin(); }
-    ui.media = { items: r.items, guides: r.guides }; ui.mediaError = '';
+    mediaTake(r); ui.mediaError = '';
   } catch (e) { ui.mediaError = "Couldn't reach the server. Check the internet connection and try Load again."; }
   renderAdmin();
 }
 // One call for every save, so each answer returns the fresh lists and the screen always matches the Sheet.
-async function mediaCall(payload, notice) {
+function mediaTake(r) { ui.media = { items: r.items, guides: r.guides, tv: r.tv, canVideo: r.canVideo }; if (r.tv && adminLoaded) Object.assign(server.settings, r.tv); ui.logStale = true; }
+async function mediaCall(payload, notice, timeoutMs) {
+  if (ui.loading) { ui.mediaError = 'Still busy with the last step. Try again in a moment.'; return renderAdmin(); }
   ui.loading = true; ui.mediaError = ''; renderAdmin();
   try {
-    const r = await adminCall(payload);
+    const r = await adminCall(payload, timeoutMs);
     ui.loading = false;
     if (!r.ok) { ui.mediaError = r.error; return renderAdmin(); }
-    ui.media = { items: r.items, guides: r.guides }; ui.mediaDraft = null; ui.mediaNotice = notice;
-  } catch (e) { ui.loading = false; ui.mediaError = "Couldn't reach the server. Nothing was saved: try again."; }
+    mediaTake(r); ui.mediaDraft = null; ui.mediaNotice = notice;
+  } catch (e) { ui.loading = false; ui.mediaError = timeoutMs ? "No answer from the server. It may still have been saved: press Refresh and look in the list before you try again." : "Couldn't reach the server. Nothing was saved: try again."; }
   renderAdmin();
 }
 document.addEventListener('change', async e => {
   const f = e.target; if (!f.files || !f.files[0]) return;
   try {
     if (f.dataset.photo) { const id = f.dataset.photo, img = await cropPhoto(f.files[0]); f.value = ''; if (!img) return; return mediaCall({ op: 'photoSave', guideId: id, img }, 'Photo saved. The TV picks it up within a minute.'); }
+    if ('video' in f.dataset) {
+      const d = ui.mediaDraft; mediaKeep(); d.video = null; d.checking = true; ui.mediaError = ''; renderAdmin();
+      try { const got = await checkVideo(f.files[0]); if (ui.mediaDraft !== d) return; d.video = got; } finally { d.checking = false; }
+      mediaKeep(); if (!d.message) d.message = d.video.name.replace(/\.[^.]+$/, '').replace(/[_-]+/g, ' ').slice(0, 120);
+      return renderAdmin();
+    }
     if ('slide' in f.dataset) { const img = await shrinkImage(f.files[0], 960, 540, false); ui.mediaDraft.img = img; ui.mediaDraft.preview = img; ui.mediaDraft.message = (document.getElementById('m-msg') || {}).value || ''; ui.mediaError = ''; renderAdmin(); }
   } catch (err) { ui.mediaError = err.message; renderAdmin(); }
 });
@@ -1014,12 +1100,12 @@ function renderAdmin() {
       <button class="btn primary"${ui.loading ? ' disabled' : ''}>${ui.loading ? 'Checking' : 'Open admin'}</button><p class="hint">The admin code is in the Settings tab of the Sheet.</p></form>`;
     return;
   }
-  const tabs = [['media', 'TV media'], ['report', 'Report'], ['changes', 'Change log'], ['settings', 'Settings']];
-  const body = ui.adminTab === 'media' ? mediaHtml() : ui.adminTab === 'report' ? reportHtml() : ui.adminTab === 'changes' ? changesHtml() : settingsHtml();
+  const tabs = [['media', 'TV media'], ['report', 'Report'], ['changes', 'Change log'], ['settings', 'Settings']].filter(([k]) => adminRole !== 'media' || k === 'media');
+  const body = ui.adminTab === 'media' || adminRole === 'media' ? mediaHtml() : ui.adminTab === 'report' ? reportHtml() : ui.adminTab === 'changes' ? changesHtml() : settingsHtml();
   el.innerHTML = `<div class="stack">
     <div class="row-flex" style="justify-content:space-between"><div class="tabs" role="tablist">${tabs.map(([k, l]) => `<button class="tab" role="tab" aria-selected="${ui.adminTab === k}" data-act="tab" data-tab="${k}">${l}</button>`).join('')}</div>
       <span class="row-flex"><button class="btn small" data-act="refresh"${ui.loading ? ' disabled' : ''}>${ui.loading ? 'Loading' : 'Refresh'}</button><button class="link" data-act="adminout">Sign out of admin</button></span></div>
-    <p class="hint">Changes made on a phone without signal appear here once that phone syncs.</p>
+    ${adminRole === 'media' ? '' : '<p class="hint">Changes made on a phone without signal appear here once that phone syncs.</p>'}
     ${body}</div>`;
 }
 
@@ -1027,10 +1113,12 @@ function renderAdmin() {
 let adminToken = (() => { try { return sessionStorage.getItem('tt:adm') || ''; } catch (e) { return ''; } })();
 const adminOps = new Map();
 let adminLoaded = false;
-function setAdminToken(t) { adminToken = t; try { if (t) sessionStorage.setItem('tt:adm', t); else sessionStorage.removeItem('tt:adm'); } catch (e) { /* sign-in lasts for this tab only */ } }
+let adminRole = (() => { try { return sessionStorage.getItem('tt:role') || 'admin'; } catch (e) { return 'admin'; } })();   // 'media' for someone signed in with the media code
+function setAdminToken(t, role) { adminToken = t; adminRole = role || 'admin'; try { sessionStorage.setItem('tt:role', adminRole); } catch (e) { /* this tab only */ }
+  try { if (t) sessionStorage.setItem('tt:adm', t); else sessionStorage.removeItem('tt:adm'); } catch (e) { /* sign-in lasts for this tab only */ } }
 
-async function adminCall(payload) {
-  const r = await call({ action: 'admin', token: adminToken, ...payload });
+async function adminCall(payload, timeoutMs) {
+  const r = await call({ action: 'admin', token: adminToken, ...payload }, timeoutMs);
   if (!r.ok && r.code === 'signed-out') { setAdminToken(''); adminOps.clear(); adminLoaded = false; }
   return r;
 }
@@ -1134,13 +1222,22 @@ document.addEventListener('submit', e => {
     call({ action: 'admin', op: 'signin', code }).then(r => {
       ui.loading = false;
       if (!r.ok) { ui.adminError = r.error; renderAdmin(); document.getElementById('ad-code').focus(); return; }
-      setAdminToken(r.token); adminLoad();
+      setAdminToken(r.token, r.role); if (adminRole === 'media') { ui.adminTab = 'media'; ui.media = null; renderAdmin(); mediaLoad(); } else adminLoad();
     }).catch(() => { ui.loading = false; ui.adminError = "Couldn't reach the server. Check the internet connection and try again."; renderAdmin(); });
     return;
   }
   if (kind === 'mediaitem') {
     const d = ui.mediaDraft, msg = (v.message || '').trim();
-    if (!msg && !d.img && !d.existing) { ui.mediaError = 'Type a message, or add a picture.'; return renderAdmin(); }
+    if (ui.loading || d.checking) return;
+    mediaKeep();
+    if (d.kind === 'video' && !msg) { ui.mediaError = 'Give the video a name, so you can find it in the list.'; return renderAdmin(); }
+    if (d.kind === 'video' && !d.row) {
+      if (!d.video) { ui.mediaError = 'Choose a video first.'; return renderAdmin(); }
+      fileBase64(d.video.file).then(data => mediaCall({ op: 'videoAdd', item: { message: msg, show: d.show, from: d.from, until: d.until, order: d.order === '' ? '' : Number(d.order), data, stills: d.video.stills.map(x => x.split(',')[1]) } },
+        'Video saved. It reaches the TV in about 3 minutes.', 180000)).catch(e => { ui.mediaError = e.message; renderAdmin(); });
+      return;
+    }
+    if (!msg && !d.img && !d.existing && d.kind !== 'video') { ui.mediaError = 'Type a message, or add a picture.'; return renderAdmin(); }
     const item = { row: d.row || undefined, message: msg, show: v.show !== 'No', from: v.from || '', until: v.until || '', order: v.order === '' ? '' : Number(v.order), replace: v.strip === 'replace' };
     if (d.img !== undefined) item.img = d.img;
     return mediaCall({ op: 'promoSave', item }, 'Saved. The TV picks it up within a minute.');
@@ -1344,11 +1441,13 @@ document.addEventListener('click', e => {
     dispatch({ type: 'order', actor: phoneGuide, date, order });
   }
   else if (act === 'adminout') { setAdminToken(''); adminOps.clear(); adminLoaded = false; server = freshServer(); renderAdmin(); }
-  else if (act === 'refresh') { ui.media = null; adminLoad(); }
+  else if (act === 'refresh') { ui.media = null; if (adminRole === 'media') { renderAdmin(); mediaLoad(); } else adminLoad(); }
   else if (act === 'mediaload') mediaLoad();
   else if (act === 'mediaadd') { ui.mediaDraft = mediaBlank(); ui.mediaNotice = ''; ui.mediaError = ''; renderAdmin(); }
+  else if (act === 'videoadd') { ui.mediaDraft = { ...mediaBlank(), kind: 'video' }; ui.mediaNotice = ''; ui.mediaError = ''; renderAdmin(); }
+  else if (act === 'tvswitch') { mediaKeep(); const key = b.dataset.key, on = !ui.media.tv[key], keep = ui.mediaDraft; mediaCall({ op: 'tvSwitch', key, on }, `${key === 'showMedia' ? 'Media panel' : 'Guide photos'} switched ${on ? 'on' : 'off'}. The TV follows within a minute.`).then(() => { if (keep) { ui.mediaDraft = keep; renderAdmin(); } }); }
   else if (act === 'mediaedit') { const it = ui.media.items.find(x => x.row === Number(b.dataset.row)); if (!it) return;
-    ui.mediaDraft = { row: it.row, message: it.message, show: it.show, from: it.from, until: it.until, order: it.order, replace: it.replace, img: undefined, preview: '', existing: it.img }; ui.mediaNotice = ''; ui.mediaError = ''; renderAdmin(); }
+    ui.mediaDraft = { row: it.row, message: it.message, show: it.show, from: it.from, until: it.until, order: it.order, replace: it.replace, img: undefined, preview: '', existing: it.img, kind: it.video ? 'video' : '', still: (it.stills || [])[0] || '' }; ui.mediaNotice = ''; ui.mediaError = ''; renderAdmin(); }
   else if (act === 'mediacancel') { ui.mediaDraft = null; ui.mediaError = ''; renderAdmin(); }
   else if (act === 'mediaclearimg') { ui.mediaDraft.img = ''; ui.mediaDraft.preview = ''; ui.mediaDraft.existing = ''; renderAdmin(); }
   else if (act === 'mediadel') { if (confirm('Delete this item from the TV? This cannot be undone.')) mediaCall({ op: 'promoDelete', row: Number(b.dataset.row) }, 'Deleted.'); }

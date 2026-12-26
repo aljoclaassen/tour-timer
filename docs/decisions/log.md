@@ -34,3 +34,5 @@ Small decisions, one line each. Costly-to-reverse decisions get a full ADR in th
 | 2026-12-26 | Videos for the TV live in the repo (`assets/media/`) and are listed in `config.js`; the TV keeps its own copy | Media becomes a usual thing on the TV; a Sheet cell cannot hold a video, and a streamed one would need signal all day |
 | 2026-12-26 | On half-hourly days with media on, the media stays large until 5 minutes before a tour; videos can have an end date | Owner's choice: the video would otherwise only ever be small on those days; an expired offer must not stay on the TV |
 | 2026-12-26 | Each TV video has three ways to show: saved copy, direct file, stills | The video did not show on the waiting-area TV; TV browsers differ and the slot must never be empty |
+| 2026-12-26 | Videos added on the admin page are saved to the repo with a limited key; a media code for stand-ins | ADR 0003 |
+| 2026-12-26 | Strip messages stay on one row and shrink only if too long; normal size 1 point smaller | A second row pushed the screen above it up |

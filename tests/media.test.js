@@ -23,7 +23,7 @@ const store = {
   guides: () => guideList,
   opsForDays: (from, to) => ops.filter(o => o.day >= from && o.day <= to), opsSince: (day, since) => ops.filter(o => o.day === day && o.seq > since),
   uidsSince: () => ({}), withLock: fn => fn(), append: list => list.forEach(o => ops.push(Object.assign({}, o, { seq: seq++ }))),
-  newToken: () => 'tok' + Math.random().toString(36).slice(2), tokenPut: t => tokens.add(t), tokenOk: t => tokens.has(t),
+  newToken: () => 'tok' + Math.random().toString(36).slice(2), tokenPut: t => tokens.add(t), tokenRole: t => tokens.has(t) ? 'admin' : '', canVideo: () => false,
   promo: day => items.filter(x => x.show && x.message && !x.img && (!x.from || x.from <= day) && (!x.until || x.until >= day)).sort((a, b) => a.order - b.order).map(x => ({ text: x.message, replace: !!x.replace })),
   mediaVersion: () => String(version),
   media: day => { mediaCalls++; return { slides: items.filter(x => x.show && x.img).map(x => ({ id: x.row, caption: x.message, img: x.img })), photos: Object.assign({}, photos) }; },
@@ -122,10 +122,10 @@ async function main() {
     await context.close(); });
   await test('admin: add a message, add a slide with a picture, change one, delete one', async () => {
     const { context, p } = await adminOpen();
-    await p.click('button:has-text("Add a message or slide")');
+    await p.click('button:has-text("Add a message or picture")');
     await p.fill('#m-msg', 'Try the BOA Cafe today'); await p.click('form[data-form="mediaitem"] button.primary');
     await p.waitForSelector('text=Try the BOA Cafe today'); assert.strictEqual(items.length, 1); assert.ok(!items[0].img);
-    await p.click('button:has-text("Add a message or slide")');
+    await p.click('button:has-text("Add a message or picture")');
     await p.fill('#m-msg', 'Meet our cheetahs'); await p.setInputFiles('#m-img', png); await p.waitForSelector('img.ad-preview');
     await p.click('form[data-form="mediaitem"] button.primary'); await p.waitForSelector('text=Meet our cheetahs');
     assert.strictEqual(items.length, 2); assert.ok(/^data:image\/jpeg/.test(items[1].img) && items[1].img.length <= 48000);
@@ -239,7 +239,7 @@ async function main() {
     await context.close(); });
   await test('admin: the strip choice is saved and shown in the list', async () => {
     const { context, p } = await adminOpen();
-    await p.click('button:has-text("Add a message or slide")'); await p.fill('#m-msg', 'Feeding time 14:00');
+    await p.click('button:has-text("Add a message or picture")'); await p.fill('#m-msg', 'Feeding time 14:00');
     await p.selectOption('#m-strip', 'replace'); await p.click('form[data-form="mediaitem"] button.primary');
     await p.waitForSelector('text=instead of the tour line');
     assert.ok(items.find(x => x.message === 'Feeding time 14:00').replace === true);

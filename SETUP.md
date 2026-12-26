@@ -81,6 +81,7 @@ See `docs/runbook.md`, "Updating the code". The repo changes first; the Apps Scr
 | Topic | Position |
 | --- | --- |
 | Stored | Guide first names and codes; every change with the guide who made it; guest counts; booked group names or booking references. No guest names, phone numbers or emails |
+| Media code and GitHub key | The media code opens only TV media on the admin page. The GitHub key sits in the script's private properties, may change only this repository, and has an end date. Neither is ever in this repo or the Sheet's shared parts beyond the Settings tab |
 | Who sees what | The TV shows tour times and guide first names only. Phones need the phone key; the admin page needs the admin code. Share the Sheet narrowly: it holds the codes |
 | Codes | For attribution, not security. Someone with a phone link and technical skill could work out a 4-digit guide code. Keep the admin code to admin staff |
 | Sample codes | The sample guide codes are written in `Code.gs`, which is public in this repo. Replace them in the Guides tab before go-live |

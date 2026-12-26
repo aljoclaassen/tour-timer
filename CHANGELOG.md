@@ -2,6 +2,14 @@
 
 Newest first. Versions follow SemVer. Each entry records the live Apps Script deployment version.
 
+## [2.3.0] - 2026-12-26
+Pages live now. Service worker cache: tour-timer-v31. The new Apps Script code is in the repo but **not deployed yet** (still version 14): it needs a new Google permission first, see the runbook, "Connecting video upload". Until then the admin page looks and works as before.
+- Fixed: a long message in the TV's bottom strip wrapped onto a second row and pushed the screen up. Each message now stays on one row; only one that is too long gets smaller. The normal size is 1 point smaller.
+- **Videos from the admin page** (once connected): TV media, Add a video. The page checks the file (MP4, H.264, up to 10 MB and 60 seconds), takes the stills itself, and saves it with the site's files on GitHub. Videos sit in the same list as pictures, with dates, order, and show or hide.
+- **Media code** for a stand-in: opens only the TV media part of the admin page, no reports, change log or settings. Made from the Tour Timer menu; what it changes is marked in the change log.
+- The two TV switches (media panel, guide photos) are also at the top of TV media.
+- A video that is not on the site yet leaves the pictures alone and joins them when it arrives. New `tests/upload.test.js` (8 checks), one more in `tests/video.test.js`.
+
 ## [2.2.1] - 2026-12-26
 Pages only. Apps Script stays on version 14. Service worker cache: tour-timer-v30.
 - The video did not show on the waiting-area TV, although it played on a laptop. The likely cause is that some TV browsers cannot play a saved copy of a video. Each video now has three ways to show, tried in order: the saved copy, straight from the site, then still pictures from the video. The TV remembers which one works.

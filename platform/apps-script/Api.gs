@@ -165,15 +165,22 @@ function cleanOp(op) {
 }
 
 // ---------- admin ----------
+const MEDIA_OPS = ['mediaList', 'promoSave', 'promoDelete', 'photoSave', 'videoAdd', 'tvSwitch'];
+let adminRole = 'admin';
 function apiAdmin(req, store) {
   const st = store.settings();
   if (req.op === 'signin') {
-    if (!st.adminCode || String(req.code || '').trim() !== String(st.adminCode)) return fail("That admin code isn't right. Try again.");
-    const token = store.newToken();
-    store.tokenPut(token, API.tokenHours);
-    return { ok: true, token };
+    const code = String(req.code || '').trim();
+    const signedIn = role => { const token = store.newToken(); store.tokenPut(token, API.tokenHours, role); return { ok: true, token, role }; };
+    if (st.mediaCode && st.mediaCode !== st.adminCode && code === String(st.mediaCode)) return signedIn('media');
+    if (!st.adminCode || code !== String(st.adminCode)) return fail("That admin code isn't right. Try again.");
+    return signedIn('admin');
   }
-  if (!req.token || !store.tokenOk(req.token)) return fail('Your admin session has ended. Sign in again.', { code: 'signed-out' });
+  const role = req.token ? store.tokenRole(req.token) : '';
+  if (!role) return fail('Your admin session has ended. Sign in again.', { code: 'signed-out' });
+  // The media code opens only what is on the TV: no reports, no change log, no settings.
+  if (role !== 'admin' && !MEDIA_OPS.includes(req.op)) return fail('This needs the admin code. The media code only changes what is on the TV.');
+  adminRole = role;
   const today = todayKey(store);
   if (req.op === 'data') {
     const from = req.from, to = req.to;
@@ -183,7 +190,9 @@ function apiAdmin(req, store) {
     return { ok: true, serverTime: store.now(), today, ops, settings: { ...publicSettings(st), reportEmail: st.reportEmail }, guides: CONFIG.guides };
   }
   if (req.op === 'settings') return adminSettings(req.settings || {}, store, st, today);
-  if (req.op === 'mediaList') return Object.assign({ ok: true }, store.mediaAdmin());
+  if (req.op === 'mediaList') return mediaAnswer(store);
+  if (req.op === 'videoAdd') return adminVideoAdd(req.item || {}, store, today);
+  if (req.op === 'tvSwitch') return adminTvSwitch(req.key, req.on, store, st, today);
   if (req.op === 'promoSave') return adminPromoSave(req.item || {}, store, today);
   if (req.op === 'promoDelete') return adminPromoDelete(req.row, store, today);
   if (req.op === 'photoSave') return adminPhotoSave(req.guideId, req.img, store, today);
@@ -223,42 +232,77 @@ function adminSettings(n, store, old, today) {
 
 // ---------- admin: TV messages, slides and guide photos ----------
 // Pictures are small JPEGs made by the admin page and kept as text in one Sheet cell (a cell holds 50,000 characters).
-const MEDIA = { maxImageChars: 48000, maxMessage: 120 };
+// Videos are too big for a cell: they are saved with the site's own files on GitHub, and the Promo tab keeps only where they are.
+const MEDIA = { maxImageChars: 48000, maxMessage: 120, maxVideoChars: 14000000, maxStillChars: 400000, maxStills: 8 };   // 14 million characters is about 10 MB
+const mediaAnswer = store => { const st = store.settings(); return Object.assign({ ok: true, tv: { showMedia: !!st.showMedia, showPhotos: !!st.showPhotos }, canVideo: store.canVideo() }, store.mediaAdmin()); };
 function imageError(img) {
   if (typeof img !== 'string' || !/^data:image\/jpeg;base64,[A-Za-z0-9+\/=]+$/.test(img)) return 'The picture could not be read. Choose a JPEG or PNG photo.';
   if (img.length > MEDIA.maxImageChars) return 'That picture is too large. Choose a smaller one.';
   return '';
 }
 function mediaLog(store, today, detail) {
-  store.append([{ uid: `med${store.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`, type: 'settings', ts: store.now(), actor: 'admin', day: today, detail }]);
+  store.append([{ uid: `med${store.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`, type: 'settings', ts: store.now(), actor: 'admin', day: today, detail: detail + (adminRole === 'media' ? ' (with the media code)' : '') }]);
 }
 function adminPromoSave(it, store, today) {
   const message = String(it.message || '').trim(), from = String(it.from || ''), until = String(it.until || '');
   const order = it.order === '' || it.order == null ? 50 : Number(it.order);
   if (it.img !== undefined && it.img !== '') { const e = imageError(it.img); if (e) return fail(e); }
-  const hasImage = it.img ? true : it.img === undefined && !!it.row && store.mediaAdmin().items.some(x => x.row === it.row && x.img);
-  if (!message && !hasImage) return fail('Type a message, or add a picture.');
+  const old = it.row ? store.mediaAdmin().items.find(x => x.row === it.row) : null;
+  const hasImage = it.img ? true : it.img === undefined && !!(old && old.img), isVideo = !!(old && old.video);
+  if (isVideo && it.img) return fail('This item is a video. Add the picture as a new item.');
+  if (!message && !hasImage && !isVideo) return fail('Type a message, or add a picture.');
   if (message.length > MEDIA.maxMessage) return fail(`Keep the message to ${MEDIA.maxMessage} characters or fewer, so it fits on the TV.`);
   if ((from && !RE.day.test(from)) || (until && !RE.day.test(until))) return fail('Dates must look like 2026-12-24.');
   if (from && until && from > until) return fail('The "until" date must be on or after the "from" date.');
   if (!Number.isInteger(order) || order < 1 || order > 99) return fail('Order must be a whole number from 1 to 99.');
-  if (it.row != null && !store.mediaAdmin().items.some(x => x.row === it.row)) return fail('That item no longer exists. Refresh the page.');
+  if (it.row != null && !old) return fail('That item no longer exists. Refresh the page.');
   const item = { row: it.row || 0, message, show: it.show !== false && it.show !== 'No', from, until, order, img: it.img, replace: it.replace === true };
-  store.withLock(() => { store.promoSave(item); mediaLog(store, today, `${it.row ? 'Changed' : 'Added'} TV ${hasImage ? 'slide' : 'message'}: ${message.slice(0, 60) || '(picture only)'}`); });
-  return Object.assign({ ok: true }, store.mediaAdmin());
+  store.withLock(() => { store.promoSave(item); mediaLog(store, today, `${it.row ? 'Changed' : 'Added'} TV ${isVideo ? 'video' : hasImage ? 'slide' : 'message'}: ${message.slice(0, 60) || '(no name)'}`); });
+  return mediaAnswer(store);
 }
 function adminPromoDelete(row, store, today) {
   const found = store.mediaAdmin().items.find(x => x.row === row);
   if (!found) return fail('That item no longer exists. Refresh the page.');
-  store.withLock(() => { store.promoDelete(row); mediaLog(store, today, `Removed TV ${found.img ? 'slide' : 'message'}: ${found.message.slice(0, 60) || '(picture only)'}`); });
-  return Object.assign({ ok: true }, store.mediaAdmin());
+  store.withLock(() => { store.promoDelete(row); mediaLog(store, today, `Removed TV ${found.video ? 'video' : found.img ? 'slide' : 'message'}: ${found.message.slice(0, 60) || '(no name)'}`); });
+  if (found.video) { try { store.videoRemove([found.video, ...found.stills]); } catch (e) { /* off the TV already; the file can be tidied up later */ } }
+  return mediaAnswer(store);
 }
 function adminPhotoSave(guideId, img, store, today) {
   const g = store.guides().find(x => x.id === guideId);
   if (!g) return fail('That guide is not in the Guides tab.');
   if (img !== '') { const e = imageError(img); if (e) return fail(e); }
   store.withLock(() => { store.photoSave(guideId, img); mediaLog(store, today, `${img ? 'Added or changed' : 'Removed'} the photo for ${g.name}`); });
-  return Object.assign({ ok: true }, store.mediaAdmin());
+  return mediaAnswer(store);
+}
+// A video from the admin page: an MP4 and a few stills taken from it, both as base64 text.
+function isMp4(b64) {   // an MP4 has the letters "ftyp" in bytes 5 to 8
+  const abc = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/', bytes = [];
+  for (let i = 0; i < 12; i += 4) { const n = [0, 1, 2, 3].reduce((a, k) => a * 64 + Math.max(0, abc.indexOf(b64.charAt(i + k))), 0); bytes.push(n >> 16 & 255, n >> 8 & 255, n & 255); }
+  return String.fromCharCode(...bytes.slice(4, 8)) === 'ftyp';
+}
+function adminVideoAdd(it, store, today) {
+  if (!store.canVideo()) return fail('Video upload is not connected yet. In the Sheet: Tour Timer menu, Connect video upload.');
+  const name = String(it.message || '').trim(), from = String(it.from || ''), until = String(it.until || ''), order = it.order === '' || it.order == null ? 50 : Number(it.order);
+  if (!name) return fail('Give the video a name, so you can find it in the list.');
+  if (name.length > MEDIA.maxMessage) return fail(`Keep the name to ${MEDIA.maxMessage} characters or fewer.`);
+  if ((from && !RE.day.test(from)) || (until && !RE.day.test(until))) return fail('Dates must look like 2026-12-24.');
+  if (from && until && from > until) return fail('The "until" date must be on or after the "from" date.');
+  if (!Number.isInteger(order) || order < 1 || order > 99) return fail('Order must be a whole number from 1 to 99.');
+  const b64 = v => typeof v === 'string' && v.length > 16 && v.length % 4 === 0 && /^[A-Za-z0-9+\/]+=*$/.test(v);
+  if (!b64(it.data) || !isMp4(it.data)) return fail('That file is not an MP4 video.');
+  if (it.data.length > MEDIA.maxVideoChars) return fail('That video is too large. Keep it under 10 MB.');
+  const stills = Array.isArray(it.stills) ? it.stills : [];
+  if (!stills.length || stills.length > MEDIA.maxStills || !stills.every(x => b64(x) && x.length <= MEDIA.maxStillChars && x.indexOf('/9j/') === 0)) return fail('The still pictures could not be read. Choose the video again.');
+  const slug = name.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 40) || 'video', base = `assets/media/up-${store.now().toString(36)}-${slug}`;
+  const video = `${base}.mp4`, pics = stills.map((x, i) => `${base}-${i + 1}.jpg`);
+  store.videoStore([{ path: video, data: it.data }, ...stills.map((x, i) => ({ path: pics[i], data: x }))], `media: add TV video ${slug}`);
+  store.withLock(() => { store.promoSave({ row: 0, message: name, show: it.show !== false, from, until, order, img: '', replace: false, video, stills: pics }); mediaLog(store, today, `Added TV video: ${name.slice(0, 60)}`); });
+  return mediaAnswer(store);
+}
+function adminTvSwitch(key, on, store, st, today) {
+  if (!['showMedia', 'showPhotos'].includes(key)) return fail('Unknown switch.');
+  if (!!st[key] !== !!on) store.withLock(() => { store.saveSettings(Object.assign({}, st, { [key]: !!on })); mediaLog(store, today, `${key === 'showMedia' ? 'TV media panel' : 'TV guide photos'} ${on ? 'on' : 'off'}`); });
+  return mediaAnswer(store);
 }
 
 // ---------- daily report ----------

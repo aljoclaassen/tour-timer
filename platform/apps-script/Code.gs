@@ -5,7 +5,7 @@ const TABS = {
   ops: { name: 'Ops', head: ['Seq', 'Received', 'Day', 'Uid', 'Type', 'Actor', 'Change'] },
   guides: { name: 'Guides', head: ['Id', 'Name', 'Code', 'Active', 'Photo'] },
   settings: { name: 'Settings', head: ['Setting', 'Value', 'What it does'] },
-  promo: { name: 'Promo', head: ['Message', 'Show', 'From', 'Until', 'Order', 'Image', 'Strip'] },
+  promo: { name: 'Promo', head: ['Message', 'Show', 'From', 'Until', 'Order', 'Image', 'Strip', 'Video', 'Stills'] },
   tours: { name: 'Tours', head: CSV_HEAD_LABELS() },
   log: { name: 'Change log', head: ['Date', 'Logged', 'Synced', 'Who', 'Action', 'Detail'] },
 };
@@ -17,6 +17,7 @@ const SETTING_NOTES = {
   autoSendTime: 'Time the daily report sends itself, HH:MM.',
   reportEmail: 'Where the daily report goes. Use an organisational address once live.',
   adminCode: 'Code for the admin page and phone overrides. 6 or more characters. Keep it private.',
+  mediaCode: 'Opens only the TV media part of the admin page, for someone who stands in. Make one from the Tour Timer menu. Empty means off.',
   phoneKey: 'Secret part of the phone links. Use the menu to make a new one if a phone is lost.',
   salt: 'Used to protect guide codes on the phones. Do not change.',
   tvTheme: 'No longer used: each TV theme is always light or always dark.',
@@ -29,6 +30,7 @@ const SETTING_NOTES = {
 const SAMPLE_GUIDES = [['g1', 'Thandi', '2481', 'Yes'], ['g2', 'Pieter', '3702', 'Yes'], ['g3', 'Lerato', '5196', 'Yes'], ['g4', 'Sam', '6043', 'Yes']];
 const SAMPLE_PROMO = [];
 const REPORT_FOLDER = 'Tour Timer reports';
+const SITE_REPO = 'aljoclaassen/tour-timer', SITE_BRANCH = 'main';   // where the pages and the TV videos live; public, so not a secret
 
 // ---------- web address ----------
 function doGet() { return json({ ok: true, app: 'Tour Timer', serverTime: Date.now() }); }
@@ -70,7 +72,7 @@ function sheetStore() {
       settingsMemo = {
         tourTimes: times.length ? times : CONFIG.tourTimes, joinWindowMin: Number(map.joinWindowMin) || CONFIG.joinWindowMin,
         autoSendTime: asText(map.autoSendTime || CONFIG.autoSendTime), reportEmail: String(map.reportEmail || '').trim(),
-        adminCode: String(map.adminCode || '').trim(), phoneKey: String(map.phoneKey || '').trim(), salt: String(map.salt || '').trim(),
+        adminCode: String(map.adminCode || '').trim(), mediaCode: String(map.mediaCode || '').trim(), phoneKey: String(map.phoneKey || '').trim(), salt: String(map.salt || '').trim(),
         pagesUrl: String(map.pagesUrl || '').trim().replace(/\/+$/, ''),
         tvTheme: ['light', 'dark'].includes(String(map.tvTheme || '').trim()) ? String(map.tvTheme).trim() : '', tvBright: String(map.tvBright || 'No').trim().toLowerCase() === 'yes',
         tvScheme: ['sun', 'forest'].includes(String(map.tvScheme || '').trim()) ? String(map.tvScheme).trim() : '',
@@ -131,15 +133,15 @@ function sheetStore() {
     promoRows() {
       const sh = tab('promo');
       if (!sh || sh.getLastRow() < 2) return [];
-      return sh.getRange(2, 1, sh.getLastRow() - 1, 7).getValues().map((r, i) => ({
+      return sh.getRange(2, 1, sh.getLastRow() - 1, 9).getValues().map((r, i) => ({
         row: i + 2, message: String(r[0]).trim(), show: String(r[1]).trim().toLowerCase() === 'yes',
         from: r[2] ? asDay(r[2]) : '', until: r[3] ? asDay(r[3]) : '', order: Number(r[4]) || 99, img: String(r[5] || ''),
-        replace: String(r[6] || '').trim().toLowerCase() === 'replace' }));
+        replace: String(r[6] || '').trim().toLowerCase() === 'replace', video: String(r[7] || '').trim(), stills: String(r[8] || '').split(/[,\s]+/).filter(Boolean) }));
     },
     // Messages for the TV's bottom strip: rows without a picture. A row still holding a [PLACEHOLDER] is never shown.
     // replace: true means the message stands in for the tour banner; otherwise it takes its turn after it.
     promo(day) {
-      return this.promoRows().filter(x => x.show && x.message && !x.img && !/^\[[^\]]*\]$/.test(x.message))
+      return this.promoRows().filter(x => x.show && x.message && !x.img && !x.video && !/^\[[^\]]*\]$/.test(x.message))
         .filter(x => (!x.from || x.from <= day) && (!x.until || x.until >= day))
         .sort((a, b) => a.order - b.order).map(x => ({ text: x.message.slice(0, 120), replace: x.replace }));
     },
@@ -151,8 +153,8 @@ function sheetStore() {
       return out;
     },
     media(day) {
-      const slides = this.promoRows().filter(x => x.show && x.img && (!x.from || x.from <= day) && (!x.until || x.until >= day))
-        .sort((a, b) => a.order - b.order).map(x => ({ id: x.row, caption: x.message.slice(0, 120), img: x.img }));
+      const slides = this.promoRows().filter(x => x.show && (x.img || x.video) && (!x.from || x.from <= day) && (!x.until || x.until >= day))
+        .sort((a, b) => a.order - b.order).map(x => ({ id: x.row, caption: x.message.slice(0, 120), img: x.img, ...(x.video ? { video: x.video, stills: x.stills } : {}) }));
       return { slides, photos: this.guidePhotos() };
     },
     mediaAdmin() {
@@ -170,6 +172,10 @@ function sheetStore() {
       if (it.img !== undefined) sh.getRange(row, 6).setValue(it.img);
       if (String(sh.getRange(1, 7).getValue()).trim() !== 'Strip') sh.getRange(1, 7).setValue('Strip').setFontWeight('bold');
       sh.getRange(row, 7).setValue(it.replace ? 'Replace' : 'Rotate');
+      if (it.video) {
+        if (String(sh.getRange(1, 8).getValue()).trim() !== 'Video') sh.getRange(1, 8, 1, 2).setValues([['Video', 'Stills']]).setFontWeight('bold');
+        sh.getRange(row, 8, 1, 2).setValues([[it.video, it.stills.join(', ')]]);
+      }
       props.setProperty('mediaV', String(Date.now()));
     },
     promoDelete(row) { tab('promo').deleteRow(row); props.setProperty('mediaV', String(Date.now())); },
@@ -183,8 +189,12 @@ function sheetStore() {
       props.setProperty('mediaV', String(Date.now()));
     },
     newToken: () => Utilities.getUuid().replace(/-/g, ''),
-    tokenPut(token, hours) { cache.put(`adm:${token}`, '1', Math.min(21600, hours * 3600)); },
-    tokenOk: token => /^[a-f0-9]{32}$/.test(token) && cache.get(`adm:${token}`) === '1',
+    tokenPut(token, hours, role) { cache.put(`adm:${token}`, role, Math.min(21600, hours * 3600)); },
+    // '1' is a sign-in from before there were two codes: those were always the admin code.
+    tokenRole(token) { const r = /^[a-f0-9]{32}$/.test(token) ? cache.get(`adm:${token}`) : ''; return r === '1' ? 'admin' : r === 'admin' || r === 'media' ? r : ''; },
+    canVideo: () => !!props.getProperty('githubKey'),
+    videoStore: (files, note) => siteCommit(files, [], note),
+    videoRemove: paths => siteCommit([], paths.filter(p => /^assets\/media\/up-[\w-]+\.(mp4|jpg)$/.test(p)), 'media: remove a TV video'),
     sendReport(day, files, st, s) {
       const pdf = Utilities.newBlob(files.html, 'text/html', `tour-report-${day}.html`).getAs('application/pdf').setName(`tour-report-${day}.pdf`);
       const csv = Utilities.newBlob(files.csv, 'text/csv', `tour-report-${day}.csv`);
@@ -195,6 +205,61 @@ function sheetStore() {
       writeDayViews(day, s);
     },
   };
+}
+
+// ---------- GitHub: saving a TV video with the site's own files ----------
+// Uses a key that may only change this one repository. It is kept in the script's private properties, never in the Sheet or the code.
+function github(path, method, body, key) {
+  const r = UrlFetchApp.fetch(`https://api.github.com/repos/${SITE_REPO}${path}`, githubRequest(method, body, key)), code = r.getResponseCode();
+  if (code >= 300) { const e = new Error(githubProblem(code)); e.code = code; throw e; }
+  return JSON.parse(r.getContentText() || '{}');
+}
+function githubRequest(method, body, key) {
+  const o = { method: method || 'get', muteHttpExceptions: true, headers: { Authorization: `Bearer ${key || PropertiesService.getScriptProperties().getProperty('githubKey')}`, Accept: 'application/vnd.github+json' } };
+  if (body) { o.contentType = 'application/json'; o.payload = JSON.stringify(body); }
+  return o;
+}
+function githubProblem(code) {
+  if (code === 401) return 'GitHub did not accept the key. It may have expired: make a new one and use Connect video upload in the Tour Timer menu.';
+  if (code === 403 || code === 404) return 'The GitHub key is not allowed to save files to this site. It needs Contents: Read and write.';
+  return `GitHub could not save the video (answer ${code}). Try again in a few minutes.`;
+}
+// Adds and removes files in one step, so the site is rebuilt once. Only ever touches assets/media/.
+function siteCommit(files, remove, note) {
+  if (!files.length && !remove.length) return;
+  if (![...files.map(f => f.path), ...remove].every(p => /^assets\/media\/[\w.-]+$/.test(p))) throw new Error('Only files in assets/media can be changed.');
+  const blobs = files.map(f => github('/git/blobs', 'post', { content: f.data, encoding: 'base64' }).sha);
+  const tree = [...files.map((f, i) => ({ path: f.path, mode: '100644', type: 'blob', sha: blobs[i] })), ...remove.map(path => ({ path, mode: '100644', type: 'blob', sha: null }))];
+  for (let attempt = 1; ; attempt++) {
+    const head = github(`/git/ref/heads/${SITE_BRANCH}`).object.sha, base = github(`/git/commits/${head}`).tree.sha;
+    const next = github('/git/trees', 'post', { base_tree: base, tree }).sha, who = { name: 'Tour Timer admin page', email: 'tour-timer@users.noreply.github.com' };
+    const commit = github('/git/commits', 'post', { message: note, tree: next, parents: [head], author: who, committer: who }).sha;
+    try { github(`/git/refs/heads/${SITE_BRANCH}`, 'patch', { sha: commit }); return; }
+    catch (e) { if (e.code !== 422 || attempt >= 3) throw e; }   // someone else saved at the same moment: build on their change
+  }
+}
+// Menu: paste the key once. It is checked before it is kept.
+function connectVideoUpload() {
+  const ui = SpreadsheetApp.getUi(), props = PropertiesService.getScriptProperties();
+  const a = ui.prompt('Connect video upload', 'Paste the GitHub key here and click OK. It is checked, then kept in the script, not in this Sheet.', ui.ButtonSet.OK_CANCEL);
+  if (a.getSelectedButton() !== ui.Button.OK) return;
+  const key = a.getResponseText().trim();
+  if (!/^(github_pat_|ghp_)\w{20,}$/.test(key)) return ui.alert('That does not look like a GitHub key', 'A key starts with github_pat_. Copy it again from GitHub and try once more. Nothing was changed.', ui.ButtonSet.OK);
+  try {
+    github('/git/blobs', 'post', { content: 'Tour Timer key check', encoding: 'utf-8' }, key);   // a loose scrap of text: proves the key may save, and changes nothing on the site
+  } catch (e) { return ui.alert('The key did not work', `${e.message}\n\nNothing was changed.`, ui.ButtonSet.OK); }
+  props.setProperty('githubKey', key);
+  ui.alert('Video upload is connected', 'The key works and is saved. You can close the GitHub page now.', ui.ButtonSet.OK);
+}
+// Menu: a code for someone who stands in. It opens only the TV media part of the admin page.
+function newMediaCode() {
+  const ui = SpreadsheetApp.getUi();
+  if (ui.alert('Make a new media code?', 'It opens only the TV media part of the admin page: messages, pictures, videos and guide photos. An earlier media code stops working.', ui.ButtonSet.OK_CANCEL) !== ui.Button.OK) return;
+  const sh = SpreadsheetApp.getActiveSpreadsheet().getSheetByName(TABS.settings.name), rows = sh.getDataRange().getValues(), value = k => { const r = rows.find(x => String(x[0]).trim() === k); return r ? String(r[1]).trim() : ''; };
+  let code; do { code = randomDigits(6); } while (code === value('adminCode'));
+  const i = rows.findIndex(r => String(r[0]).trim() === 'mediaCode');
+  if (i > 0) sh.getRange(i + 1, 2).setValue(code); else sh.appendRow(['mediaCode', code, SETTING_NOTES.mediaCode]);
+  ui.alert('Media code', `The new media code is ${code}.\n\nIt is also in the Settings tab. Give it only to the person standing in, and make a new one when they are done.`, ui.ButtonSet.OK);
 }
 
 // Reports are filed in Drive as Tour Timer reports / year / month.
@@ -235,6 +300,9 @@ function onOpen() {
     .addItem('Load two weeks of sample history', 'loadSampleHistory')
     .addItem('Remove the sample history', 'removeSampleHistory')
     .addItem('Make a new phone link (lost phone)', 'newPhoneKey')
+    .addSeparator()
+    .addItem('Make a media code (stand-in)', 'newMediaCode')
+    .addItem('Connect video upload', 'connectVideoUpload')
     .addToUi();
 }
 

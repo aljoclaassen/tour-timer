@@ -6,6 +6,17 @@ Owner: Aljo Claassen. Live since 25 December 2026 on a personal Google account (
 - Nothing to do. The trigger checks every 15 minutes and sends the report once, at or after the report time in the Settings tab.
 - The report arrives by email with a PDF and CSV, filed in Drive under Tour Timer reports / year / month.
 
+## Connecting video upload
+Do these in this order. Deploying before the permission is given would stop the TV and phones reaching the server. The daily report runs on the code saved in the editor, so load the new code only when the owner is there to approve straight after, and well before the report time.
+1. On GitHub, make a fine-grained personal access token: only the `tour-timer` repository, permission Contents: Read and write, nothing else.
+2. Load the new Apps Script files in the editor and save, without deploying. Reload the Sheet. Then: Tour Timer menu, Connect video upload. Allow the new permission ("connect to an external service") and paste the key.
+3. Only then deploy: Deploy, Manage deployments, pencil, New version.
+4. For a stand-in: Tour Timer menu, Make a media code. Make a new one when they are done.
+
+When the key reaches its end date, repeat steps 1 and 2. Nothing else stops working in the meantime.
+
+A deleted video leaves the TV and the site, but stays in GitHub's history. If one must disappear completely, ask for help first.
+
 ## The TV shows no video
 1. Check admin, Settings: "Show the media panel (slides)" is ticked. In the last 5 minutes before a tour, and while guests can still join one, the slot is hidden on purpose.
 2. Open the TV link with `?check=1` added and take a photo of the black box. "Way copy", "Way direct" or "Way none" says how it is playing; "Last problem" says why not.

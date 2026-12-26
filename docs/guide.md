@@ -240,7 +240,20 @@ Each answer follows the six parts from the SOP.
 
 **What someone else can do now without Claude.** Add, order, date, hide or delete pictures and messages; change guide photos; switch the whole media panel, video included, on or off (admin page, Settings).
 
-**What would change the answer.** A video upload on the admin page: the app checks the file, takes the stills itself and stores it in the repo, with the same dates and show or hide choice that pictures have.
+**What is changing.** The upload is built (release 2.3.0) and starts working once it is connected (runbook, "Connecting video upload"). The admin page then has "Add a video": it checks the file, takes the stills itself and stores it in the repo, with the same dates and show or hide choice that pictures have.
+
+### What is the media code, and what is the GitHub key?
+**Question.** Why is there a second code, and why does the app need a key?
+
+**One-line answer.** The media code lets a stand-in change only what is on the TV; the GitHub key lets the app save videos to its own website and nothing else.
+
+**Everyday picture.** The media code is the key to the noticeboard, not to the office. The GitHub key is the app's own staff card for one storeroom.
+
+**Terms.** A *key* (GitHub calls it a personal access token) is a long password for a program instead of a person. *Permission* is what Google or GitHub allows a program to do.
+
+**Why this and not the alternative.** Sharing the admin code would also open reports and settings. Google Drive could hold the videos, but its links are unreliable on TVs. The key is limited to this one repository, sits in the script's private storage and has an end date.
+
+**What would change the answer.** If the key ever leaks, delete it on GitHub: it stops at once, and only video upload stops with it. When it reaches its end date, make a new one and connect it again.
 
 ### Why can a video play on a laptop but not on the TV?
 **Question.** The same link played the video on a laptop, but the TV's media slot did not. Why?
@@ -431,7 +444,7 @@ Each answer follows the six parts from the SOP.
 
 | Area | State |
 | --- | --- |
-| Release | 2.2.1, 26 December 2026 (live since 2.0.0, 25 December). Apps Script deployment version 14. Cache `tour-timer-v30` |
+| Release | 2.3.0, 26 December 2026 (live since 2.0.0, 25 December). Apps Script deployment version 14; the video upload waits for its Google permission. Cache `tour-timer-v31` |
 | Brand | Two TV themes: Sun disc (light) and Forest and mustard (dark) |
 | TV and sun | The TV is in use. The theme is switched on the phone to suit the glare |
 | Audio | Parked until a live TV test |

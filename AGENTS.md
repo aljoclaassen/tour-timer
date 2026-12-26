@@ -10,7 +10,7 @@ Follow App Build SOP v0.2. These are the project-specific rules.
 1. The repo is the source of truth. Apps Script code lives in `platform/apps-script/`. Give changes as repo files, never as code to paste from chat.
 2. `assets/core.js` and `platform/apps-script/Core.gs` must stay byte-for-byte identical. Any change to one is made to both in the same commit.
 3. The pages are public (GitHub Pages on a free account). No codes, keys, names or emails in any file under `assets/` or the HTML pages.
-4. Never ask for, print or commit the admin code, phone key or salt. They live only in the Settings tab.
+4. Never ask for, print or commit the admin code, media code, phone key or salt (Settings tab), or the GitHub key (script properties).
 5. After any change to a page or anything in `assets/`, bump `CACHE` in `sw.js` (tour-timer-v2, v3 and so on) so devices drop their old copy.
 6. Apps Script updates go to the existing deployment as a new version. Never a new deployment.
 7. Every change keeps the phones working offline: changes queue on the phone and sync later with their original times.
